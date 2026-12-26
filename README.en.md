@@ -17,6 +17,8 @@ English | [简体中文](README.md)
 
 # ChatTree
 
+Install `pip install "ChatTree[web]"` and run `python -m chattree.web.index_cards --help`. Locate bundled assets with `python -c "from importlib.resources import files; print(files('chattree.web'))"`. Copy them to an access-controlled directory before adding a private index.
+
 Open the inspection view at `#view/checks` to compare per-machine project coverage, validation findings and recorded schedules.
 
 ChatTree opens reviewed workspace records in a virtualized directory tree with a reading pane and an evidence-based Today candidates panel. Candidate choices remain in page memory and never dispatch work. The same authorized records can be scoped by machine, browsed as a growing tree or mind map, searched, or replayed over time.

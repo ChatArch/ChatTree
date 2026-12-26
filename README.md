@@ -17,6 +17,8 @@
 
 # ChatTree
 
+安装 `pip install "ChatTree[web]"` 后，运行 `python -m chattree.web.index_cards --help` 查看编译参数。网页资源随包安装，可用 `python -c "from importlib.resources import files; print(files('chattree.web'))"` 定位。请将资源复制到受保护的目录后再放入私人索引。
+
 「巡检」视图 `#view/checks` 按机器展示项目文件缺项、验收提示、卡片状态和计划快照。检查过程只读。
 
 ChatTree 默认以目录树展示工作记录。左侧逐级展开，中央直接阅读，右侧“今日候选”只收纳有依据的已确认下一步或可选延伸；页面选择刷新即清空，不会派发或执行。长目录只绘制可视区域附近的行。也可切换到记忆树和思维导图，并按已授权机器筛选同一批复核摘要。

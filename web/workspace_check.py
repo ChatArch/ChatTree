@@ -11,7 +11,10 @@ from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
 
-from index_cards import LIMIT, MARKER, SKIP, parse_card
+if __package__:
+    from .index_cards import LIMIT, MARKER, SKIP, parse_card
+else:
+    from index_cards import LIMIT, MARKER, SKIP, parse_card
 
 METRICS = ("projects missing_prd missing_progress unrecorded indexed legacy invalid stale "
            "pending candidates skipped_links temporary broken_links duplicate_ids").split()

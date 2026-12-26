@@ -16,7 +16,7 @@ from chattree import __version__
 @click.version_option(__version__, prog_name="chattree")
 @add_tree_option(renderer_options={"root_name": "chattree"})
 def main() -> None:
-    """ChatTree placeholder package for tree-oriented workflows."""
+    """Explore reviewed workspace cards with ChatTree."""
     pass
 
 

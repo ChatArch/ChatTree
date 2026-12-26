@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 - 2026-12-27
+
+- Ship the static viewer and card tools in chattree.web with an optional web dependency group.
 
 - Wrap machine filters on narrow screens. Show recorded moves to `.trash` and verified counts for each selected workspace and their combined total.
 
