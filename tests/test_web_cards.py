@@ -241,3 +241,16 @@ def test_reviewed_body_boundaries():
 def test_invalid_body(notes):
     with pytest.raises(CardError, match="正文"):
         parse_card(CARD + "\n## 正文\n" + notes)
+
+
+def test_documented_numbered_phases_only(tmp_path):
+    group = put(tmp_path, '2026-06/setup', 'old local card').parent
+    for i, name in enumerate(('01-plan', '06-08-build', 'notes', '02-wip', '03-repo')):
+        p = put(group, name, CARD.replace('tree_id: journal', 'tree_id: entry-' + str(i)))
+        if name != '02-wip':
+            (p.parent / 'progress.md').touch()
+        if name == '03-repo':
+            (p.parent / '.git').mkdir()
+    (group / '04-alias').symlink_to(group / '01-plan')
+    put(group, '01-plan/05-inner')
+    assert {e['id'] for e in json.loads(index_bytes(tmp_path))} == {'entry-0', 'entry-1'}

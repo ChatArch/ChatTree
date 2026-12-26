@@ -222,9 +222,20 @@ def discover(projects):
             path = child/"card.md"
             if not path.is_symlink() and path.is_file():
                 yield path
-            # A project is a boundary, not a second workspace to crawl.
-            if depth < 3 and not any((child/n).exists() for n in ("PRD.md", "progress.md", ".git", "card.md")):
+            if depth >= 3 or (child/".git").exists():
+                continue
+            if not any((child/n).exists() for n in ("PRD.md", "progress.md", "card.md")):
                 yield from walk(child, depth+1)
+            else:
+                # A project may own numbered phases. Inspect only direct, documented phases.
+                for phase in sorted(child.iterdir()):
+                    if (not re.match(r"^\d{2}-", phase.name) or phase.is_symlink()
+                            or not phase.is_dir() or (phase/".git").exists()):
+                        continue
+                    doc = phase/"progress.md"
+                    card = phase/"card.md"
+                    if all(not p.is_symlink() and p.is_file() for p in (doc, card)):
+                        yield card
     yield from walk(Path(projects).resolve(strict=True), 1)
 
 
