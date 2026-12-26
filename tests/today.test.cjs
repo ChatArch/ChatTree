@@ -29,3 +29,35 @@ test('scope uses machine identity without merging titles and supports legacy dat
   assert.deepEqual(Object.fromEntries(machines(records)),{Notebook:1,Studio:1,'本机':1});
   assert.equal(scope(records,'').length,3);
 });
+
+test('one label describes the proposed action even when the source topic is shared',()=>{
+  const cases=[
+    ['用一段样片演练字幕识别和导入','视频创作'],
+    ['模拟两台机器同时认领任务','多机协作'],
+    ['补测校对页的浏览器操作','网页测试'],
+    ['梳理首个使用场景','产品设计'],
+    ['升级测试集群','Infra 更新'],
+    ['为剪辑页面补做浏览器回归测试','网页测试']
+  ];
+  for(const [what,label] of cases){
+    const entry={...records[1],topic:'工具开发',candidate:'方向：'+what+' 依据：现有进展 条件：待确认'};
+    const [item]=derive([entry]);
+    assert.deepEqual([item.what,item.label,item.waiting],[what,label,true]);
+  }
+});
+
+test('explicit labels override suggestions without changing records, keys or conditions',()=>{
+  const record={...records[1],next_kind:'committed',next:'[Infra 更新] 维护发布流程',
+    candidate:'方向：【课程制作】剪辑样片 依据：已有素材 条件：无需额外资源'};
+  const before=JSON.stringify(record);
+  const [next,idea]=derive([record]);
+  assert.deepEqual([next.key,next.label,next.what],['idea/committed','Infra 更新','维护发布流程']);
+  assert.deepEqual([idea.key,idea.label,idea.what,idea.waiting],['idea/candidate','课程制作','剪辑样片',false]);
+  assert.equal(JSON.stringify(record),before);
+});
+
+test('use a short type or topic when the action is ambiguous, avoid placeholder labels',()=>{
+  assert.equal(derive([{...records[1],task_type:'阅读笔记'}])[0].label,'阅读笔记');
+  assert.equal(derive([records[1]])[0].label,'学习');
+  assert.equal(derive([{...records[1],topic:'未分类'}])[0].label,'');
+});

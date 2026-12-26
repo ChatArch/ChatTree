@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Show a short work label at the start of each Today suggestion. Authors can specify it independently for proposed and committed actions.
+
 - Start a draft with a title, date and summary. Reviewed cards can include a separate Markdown body that opens on demand in the directory and detail dialog.
 
 - Add a read-only, per-machine workspace inspection and a private viewer for current check results and schedule snapshots.

@@ -846,7 +846,9 @@ body[data-view=map] #viewport{background-image:radial-gradient(circle,var(--hair
 }
 #today-panel .today-item-top{flex-wrap:wrap;align-items:center;gap:6px 12px}
 #today-panel .today-source{max-width:100%;overflow:hidden;text-overflow:ellipsis;display:block;white-space:nowrap;text-align:left}
-#today-panel .today-item h3{font:600 15px/1.58 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;margin:9px 0 6px}
+#today-panel .today-item h3{font:600 15px/1.58 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;margin:9px 0 6px;text-wrap:balance}
+#today-panel .today-item h3:has(.today-label){display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:baseline}
+.today-label{display:inline-block;white-space:nowrap;color:var(--accent);font-size:13px;font-weight:600;margin-inline:-.47em .12em}
 #today-panel .today-item{padding:17px 0}
 #today-panel .today-kind{font-size:12px}
 #today-panel .today-kind i{font-style:normal;font-weight:400;color:var(--gold)}

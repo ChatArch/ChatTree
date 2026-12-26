@@ -29,6 +29,27 @@ window.TodayCandidates = (() => {
     return result;
   }
 
+  // Classify the proposed action. A single project can suggest very different kinds of work.
+  const actionTypes=[
+    ['网页测试',/(?:补测|测试|验证|回归).*(?:浏览器|网页|页面|前端)|(?:浏览器|网页|页面|前端).*(?:测试|回归|验收)/],
+    ['多机协作',/多机协作|跨机(?:协作|认领|派发)|(?:多台|两台|不同)(?:机器|设备).*(?:认领|协作|接力)/],
+    ['视频创作',/样片|剪辑|字幕(?:识别|制作|校对)|视频(?:制作|创作|录制|剪辑)|录制.*视频/],
+    ['产品设计',/(?:定义|确定|梳理|设计|明确).*(?:使用场景|待办场景|用户流程|产品需求|产品原型)/],
+    ['Infra 更新',/(?:更新|升级|迁移|部署|维护).*(?:基础设施|服务器|集群|网关|容器|\binfra\b)|(?:基础设施|服务器|集群|网关|容器|\binfra\b).*(?:升级|更新|迁移|维护)/i],
+  ];
+  function action(record,text){
+    const what=text.trim();
+    const prefix=what.match(/^(?:【([^【】]{1,12})】|\[([^\[\]]{1,12})\])\s*(\S.*)$/u);
+    if(prefix){
+      const label=(prefix[1]||prefix[2]).trim();
+      if(label)return {label,what:prefix[3]};
+    }
+    const inferred=actionTypes.find(([,pattern])=>pattern.test(what));
+    const fallback=[record.task_type,record.topic].find(v=>
+      typeof v==='string'&&v.trim()&&v.length<=12&&!['未分类','未标注','其他'].includes(v.trim()));
+    return {label:inferred?.[0]||fallback?.trim()||'',what};
+  }
+
   function derive(records){
     const items=[];
     for(const record of records){
@@ -38,7 +59,7 @@ window.TodayCandidates = (() => {
       if(record.next_kind==='committed'&&typeof record.next==='string'&&record.next.trim()){
         const note=labeled(record.acceptance_note);
         const blocked=record.status==='受阻';
-        items.push({...common,key:record.id+'/committed',kind:'committed',what:record.next.trim(),
+        items.push({...common,key:record.id+'/committed',kind:'committed',...action(record,record.next),
           reason:record.outcome||record.summary,prerequisite:blocked?(note.不足||'先解除当前阻塞'):null,
           waiting:blocked});
       }
@@ -46,7 +67,7 @@ window.TodayCandidates = (() => {
         const note=labeled(record.candidate);
         if(!note.方向||!note.依据||!note.条件)continue;
         const waiting=!/^(无[。.]?$|无需|已满足|可直接)/.test(note.条件);
-        items.push({...common,key:record.id+'/candidate',kind:'optional',what:note.方向,
+        items.push({...common,key:record.id+'/candidate',kind:'optional',...action(record,note.方向),
           reason:note.依据,prerequisite:note.条件,waiting});
       }
     }
@@ -102,7 +123,9 @@ window.createTodayPanel=({$,el,button,icon,onOpenSource,beforeOpen})=>{
     const source=button('today-source',item.machine+' · '+item.sourceTitle,()=>onOpenSource(item.sourceId));
     source.setAttribute('aria-label','打开来源任务：'+item.sourceTitle+'，'+item.machine);
     top.append(kind,source);
-    const title=el('h3','',item.what);
+    const title=el('h3');
+    if(item.label)title.append(el('span','today-label','【'+item.label+'】'));
+    title.append(item.what);
     const reason=el('p','today-reason',item.reason);
     const facts=el('dl','today-facts');
     const fact=(label,value)=>{
@@ -120,7 +143,7 @@ window.createTodayPanel=({$,el,button,icon,onOpenSource,beforeOpen})=>{
       render();
     });
     choose.setAttribute('aria-pressed',state.selected);
-    choose.setAttribute('aria-label',(state.selected?'取消今天做：':'今天做：')+item.what);
+    choose.setAttribute('aria-label',(state.selected?'取消今天做：':'今天做：')+title.textContent);
     card.append(top,title,reason,facts,choose);
     if(state.selected){
       const assign=el('div','today-assign');
