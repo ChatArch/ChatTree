@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Added a standalone web viewer for curated workspace events with time and topic trees, search, keyboard navigation and growth playback. The Python distribution is unchanged.
+
 ## 0.1.1 - 2026-08-12
 
 ### Changed

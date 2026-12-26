@@ -1,6 +1,8 @@
 # ChatTree
 
-`ChatTree` is the ChatArch Python CLI package shell for tree-oriented workflows. The public CLI currently exposes package metadata and the real command tree only; future tree capabilities should start with reusable Python APIs before extending CLI commands, docs, and tests.
+ChatTree turns a workspace journal into an interactive tree. Follow a year down to a month, day and task, browse by topic, search the journal or replay its growth.
+
+The standalone web viewer in the repository’s `web/` folder reads a curated event file. The Python package’s existing `chattree --tree` option lists its CLI commands.
 
 <div class="grid cards" markdown>
 
@@ -14,7 +16,7 @@
 
     ---
 
-    The current version is a lightweight entrypoint and does not read or mutate real project trees.
+    The viewer reads the adjacent `memories.json` file. It does not scan or change the workspace.
 
 -   :material-shield-check: **Verification Contract**
 

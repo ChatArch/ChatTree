@@ -17,7 +17,9 @@
 
 # ChatTree
 
-`ChatTree` 是 ChatArch tree-oriented workflows 的 Python CLI 包壳。当前公开 CLI 只提供真实 root-only 包信息入口；后续新增 tree 能力时，必须同步 Python API、CLI 树、文档和测试。
+ChatTree 把工作区的经历画成一棵可以展开的树。网页按年份、月份、日期和任务标题组织记忆，也可以按主题回看、检索关键词，或回放一年的生长过程。
+
+网页位于源码仓库的 `web/` 目录，读取经过整理的事件摘要。Python 包现有的 `chattree --tree` 显示命令行选项。 [网页预览与数据格式](web/README.md)
 
 ## 快速开始
 
