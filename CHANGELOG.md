@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added a paginated task pool with searchable task metadata, tag intersections, list and card layouts, and navigation back to the reading pane.
+- Added three saved color themes and original day and night ginkgo illustrations.
+
 - Open the journal in a searchable, virtualized directory by default. The reading pane keeps the selected task beside the tree on desktop and returns to the same row on mobile.
 
 - Added a standalone web viewer for curated workspace events with a growing tree, a collapsible mind map, an outline, time and topic grouping, search, keyboard navigation and growth playback. The Python distribution is unchanged.

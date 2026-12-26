@@ -19,6 +19,8 @@ English | [简体中文](README.md)
 
 ChatTree opens a workspace journal in a virtualized directory tree with a reading pane. A growing tree and a mind map offer two other ways to browse the same entries. Follow a year down to a month, day and task, browse by topic, search the journal or replay its growth.
 
+The task pool displays a project, status, goal and outcome for each task. Search or combine tag, month, topic and status filters. Use the palette button to change the reading colors and illustrated backdrop.
+
 The standalone web viewer in the repository’s `web/` folder reads a curated event file. The Python package’s existing `chattree --tree` option lists its CLI commands. [Web preview](web/README.md)
 
 ## Quick Start
