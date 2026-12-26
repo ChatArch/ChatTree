@@ -10,6 +10,7 @@
   <script defer src="./tree.js"></script>
   <script defer src="./today.js"></script>
   <script defer src="./pool.js"></script>
+  <script defer src="./checks.js"></script>
   <script defer src="./app.js"></script>
 </head>
 <body data-view="outline">
@@ -51,6 +52,7 @@
     <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></symbol>
     <symbol id="terminal" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m6 9 3 3-3 3m6 0h5"/></symbol>
     <symbol id="pen" viewBox="0 0 24 24"><path d="m4 15 12-12 5 5-12 12-6 1 1-6Zm9-9 5 5M4 15l5 5"/></symbol>
+    <symbol id="check-icon" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="18" rx="3"/><path d="M9 6V3h6v3zM8 14l3 3 5-6"/></symbol>
   </svg>
   <main id="garden" aria-label="工作区记忆树">
     <canvas id="sky" aria-hidden="true"></canvas>
@@ -69,6 +71,7 @@
       <button id="view-pool" aria-pressed="false"><svg><use href="#pool-icon"/></svg>任务池</button>
       <button id="view-map" aria-pressed="false"><svg><use href="#branches"/></svg>思维导图</button>
       <button id="view-tree" aria-pressed="false"><svg><use href="#leaf"/></svg>记忆树</button>
+      <button id="view-checks" aria-pressed="false"><svg><use href="#check-icon"/></svg>巡检</button>
     </nav>
     <div class="tools">
       <div class="grouping" role="group" aria-label="分组方式">
@@ -85,6 +88,23 @@
       </div>
     </div>
   </header>
+  <section id="checks" hidden aria-label="工作区巡检">
+    <div class="check-page">
+      <div class="check-heading">
+        <div><div class="pool-kicker">CHATTREE　/　WORKSPACE 0.1</div><h1>工作区巡检</h1></div>
+        <span class="check-mode" id="check-mode">只读试运行</span>
+      </div>
+      <div class="check-line"><div id="check-select" role="group" aria-label="查看各机巡检"></div><span id="check-update" aria-live="polite"></span></div>
+      <div id="check-hosts"></div>
+      <section class="check-section" id="schedules" hidden><h2>运行计划</h2><div id="schedule-list"></div></section>
+      <section class="check-section"><h2>相关任务</h2><div id="check-review"></div></section>
+      <details class="check-section"><summary>检查范围与计数说明</summary>
+        <p>只检查工作区约定层级、任务控制文件和已标记的卡片。跳过链接和工作副本内部。普通旧卡不算格式错误，未收录项目不算待办。</p>
+        <p>同一项目可能同时缺少需求和进展。日志修改时间较新只提示复核。候选建议不计入承诺，待验收也不表示检查失败。</p>
+        <p>仅显示统计数字和获准展示的任务。原始日志、文件名和未收录的项目细节留在各自机器。时间按浏览器所在时区显示。</p>
+      </details>
+    </div>
+  </section>
   <section id="pool" hidden aria-label="任务池">
     <div class="pool-page">
       <div class="pool-title">

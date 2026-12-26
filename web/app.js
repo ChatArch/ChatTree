@@ -30,6 +30,7 @@
   const unique = a => [...new Set(a)];
   const pretty = date => date.slice(0,4)+' 年 '+Number(date.slice(5,7))+' 月 '+Number(date.slice(8))+' 日';
   const announce = msg => { $('announcement').textContent = msg; };
+  let inspections=[],schedules={};
   let allEntries=[],entries=[],activeMachine='',machineTotal=0,year,groups,months,layout,scene,selected,until;
   let mode='time', expanded=true, timer=null, view={x:0,y:0,k:1};
   let detailId=null, panelType=null, refreshSeq=0, lastJSON=null;
@@ -50,6 +51,7 @@
   function render({resize=false, focus=null}={}) {
     if (!entries.length) return;
     for(const item of ['time','topic'])$('by-'+item).setAttribute('aria-pressed',mode===item);
+    if(surface==='checks'){checks.update(inspections,allEntries,schedules);return;}
     if(surface==='pool'){pool.update(entries);return;}
     if(surface!=='tree'){
       index=getIndex();
@@ -305,6 +307,7 @@
     const i=sequence.findIndex(e=>e.id===id);
     if(i<0)return;
     const e=sequence[i];
+    if(surface==='checks')useSurface('outline');
     if(surface==='outline'){directory.select(id);return;}
     dialog('detail','任务详情','leaf');
     detailId=currentId=id;
@@ -378,10 +381,14 @@
   // The diagram and the directory share both selection and expansion state.
   const Index=window.MemoryIndex;
   const host=$('workspace'),viewport=$('viewport'),diagram=$('diagram'),outline=$('outline');
-  const surfaces={tree:'view-tree',map:'view-map',outline:'chronicle',pool:'view-pool'};
+  const surfaces={tree:'view-tree',map:'view-map',outline:'chronicle',pool:'view-pool',checks:'view-checks'};
   const pool=window.createTaskPool({$,el,button,icon,read,searchText,switchToPool:()=>{
     if(panel.open){detailId=null;panel.close();}
     useSurface('pool');
+  }});
+  const checks=window.makeChecks({$,el,button,icon,onTask:id=>{
+    if(activeMachine&&!entries.some(e=>e.id===id))chooseMachine('');
+    useSurface('outline');directory.select(id);
   }});
   let today;
   let surface='tree',currentId=null, index=null, mapScale=1;
@@ -415,7 +422,8 @@
     }
     document.body.dataset.view=kind;
     $('pool').hidden=surface!=='pool';
-    host.hidden=surface==='tree'||surface==='pool';
+    $('checks').hidden=surface!=='checks';
+    host.hidden=surface==='tree'||surface==='pool'||surface==='checks';
     for(const [key,id] of Object.entries(surfaces)){
       $(id).setAttribute('aria-pressed',key===kind);
     }
@@ -423,6 +431,7 @@
     outline.hidden=kind!=='outline';
     resetView();
     setHash(null);
+    if(kind==='checks'){checks.update(inspections,allEntries,schedules);return;}
     if(kind==='pool'){pool.update(entries);return;}
     if(kind==='tree'){
       const e=entries.find(a=>a.id===currentId)||entries.at(-1);
@@ -1043,7 +1052,7 @@
   async function load(){
     const seq=++refreshSeq;
     try {
-      let data=window.CHATTREE_EVENTS;
+      let data=standalone?{entries:window.CHATTREE_EVENTS,checks:window.CHATTREE_CHECKS,schedules:window.CHATTREE_SCHEDULES}:null;
       if(!standalone){
         const response=await fetch('./memories.json',{cache:'no-store'});
         if(seq!==refreshSeq)return;
@@ -1054,6 +1063,11 @@
       if(seq!==refreshSeq)return;
       const raw=JSON.stringify(data);
       if(raw===lastJSON)return;
+      if(!Array.isArray(data)&&Array.isArray(data?.entries)){
+        inspections=Array.isArray(data.checks)?data.checks:[];
+        schedules=data.schedules||{};
+        data=data.entries;
+      }
       if(!Array.isArray(data)||!data.length||data.some(e=>!e||!/^\d{4}-\d{2}-\d{2}$/.test(e.date)||
           !Array.isArray(e.tags)||![e.id,e.title,e.topic,e.summary,...e.tags].every(s=>typeof s==='string'&&s.trim())||
           (e.machine!==undefined&&(typeof e.machine!=='string'||!e.machine.trim())))||

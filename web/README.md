@@ -74,3 +74,13 @@ python3 web/compose_trees.py --primary Studio \
 The composer rejects ambiguous labels, duplicate IDs, broken references, unknown fields and output paths that would replace an input. A remote task and its links use the same source prefix. The selector filters the authorized records in the page. It is not an authorization mechanism. Keep the page, assets and JSON behind the same sign-in.
 
 Use the [update skill](../skills/chattree-update/SKILL.md) to maintain the current task card. Today's selections are page-local and reset on reload. They create no assignment, execution job or write request.
+
+## Workspace inspection preview
+
+Open `#view/checks` to compare the most recent read-only inspections. An older array of task records remains valid and has no inspection results. A private publisher can instead serve a JSON object with `entries` (the reviewed task array) and `checks` (one aggregate per machine).
+
+```sh
+python3 web/workspace_check.py --root /path/to/workspace --machine Studio
+```
+
+The checker inspects shallow project directories and selected cards. It skips symbolic links and does not descend into repository contents, dependency trees, build folders or existing trash. Missing documents can overlap. A newer progress file prompts review without changing the card. Old temporary files are counted only. The optional `--detail` argument writes an exclusive, local-only audit file. Keep that file off the server. Before sharing, qualify issue IDs the same way as the task index and include only IDs present in the approved export. The checker does not move files or install a schedule.

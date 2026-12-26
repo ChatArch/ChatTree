@@ -1,5 +1,7 @@
 # ChatTree
 
+Open the inspection view at `#view/checks` to compare per-machine project coverage, validation findings and recorded schedules.
+
 ChatTree opens reviewed workspace records in a virtualized directory tree with a reading pane and an evidence-based Today candidates panel. Candidate choices remain in page memory and never dispatch work. The same authorized records can be scoped by machine, browsed as a growing tree or mind map, searched, or replayed over time.
 
 The task pool displays a project, status, goal and outcome for each task. Search or combine tag, month, topic and status filters. Use the palette button to change the reading colors and illustrated backdrop.
