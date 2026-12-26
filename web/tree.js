@@ -269,3 +269,72 @@ window.MemoryTree = (() => {
   }
   return {mobile,scene,sky,layout,paint};
 })();
+
+// Build a single, stable hierarchy for the outline and the diagram.
+// The UI only lays out children of expanded branches.
+window.MemoryIndex = (() => {
+  const colors=['#6dd5be','#7dbef4','#d9b583','#c3a7ef','#e9a7ab','#9fce93','#6bd4d7'];
+  function build(entries, mode) {
+    const roots=[], branches=new Map(), tasks=new Map();
+    for(let i=entries.length-1;i>=0;i--){
+      const event=entries[i];
+      const [year,month,day]=event.date.split('-');
+      const segments=mode==='time'?[year,month,day]:[year,event.topic,event.date];
+      const names=[year, mode==='time'?Number(month)+'月':event.topic,
+        (mode==='time'?'':Number(month)+'月')+Number(day)+'日'];
+      let children=roots, parent=null;
+      for(let depth=0;depth<segments.length;depth++){
+        const key=JSON.stringify(segments.slice(0,depth+1));
+        let node=branches.get(key);
+        if(!node){
+          const ink=depth===0?'#94e9c7':depth===1?colors[children.length%colors.length]:parent.ink;
+          node={key,parent,depth,children:[],name:names[depth],count:0,ink};
+          children.push(node);
+          branches.set(key,node);
+        }
+        node.count++;
+        children=node.children;
+        parent=node;
+      }
+      const leaf={key:'leaf/'+event.id,parent,depth:3,name:event.title,ink:parent.ink,event};
+      tasks.set(event.id,leaf);
+      children.push(leaf);
+    }
+    return {roots,branches,tasks};
+  }
+  function parents(node) {
+    const list=[];
+    while(node?.parent){node=node.parent;list.unshift(node);}
+    return list;
+  }
+  function walk(index,opened){
+    const list=[];
+    function visit(node){
+      list.push(node);
+      if(opened.has(node.key))node.children?.forEach(visit);
+    }
+    index.roots.forEach(visit);
+    return list;
+  }
+  function arrange(index,opened,config){
+    const {widths,interval,step}=config;
+    const rows=[];
+    let next=0;
+    const xs=widths.map((_,i)=>widths.slice(0,i).reduce((x,n)=>x+n+interval,0));
+    function visit(node){
+      const pos={node,x:xs[node.depth],width:widths[node.depth]};
+      rows.push(pos);
+      if(node.children && opened.has(node.key)){
+        const children=node.children.map(visit);
+        pos.y=(children[0].y+children.at(-1).y)/2;
+      }else{
+        pos.y=next+step/2;
+        next+=step;
+      }
+      return pos;
+    }
+    index.roots.forEach(visit);
+    return {rows,width:rows.reduce((w,p)=>Math.max(w,p.x+p.width),0),height:next};
+  }
+  return {build,parents,walk,arrange};
+})();

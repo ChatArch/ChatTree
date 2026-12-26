@@ -45,6 +45,14 @@
   }
   function render({resize=false, focus=null}={}) {
     if (!entries.length) return;
+    for(const item of ['time','topic'])$('by-'+item).setAttribute('aria-pressed',mode===item);
+    if(surface!=='tree'){
+      index=Index.build(entries,mode);
+      if(!current())currentId=entries.at(-1).id;
+      if(!opened())reveal();
+      renderIndex();
+      return;
+    }
     if (!scene || resize) {
       scene=tree.scene(innerWidth,innerHeight);
       tree.sky(scene);
@@ -76,6 +84,7 @@
       const b=button('bud','',()=>{
         stop();
         selected=active?null:node.id;
+        if(selected)pick(node.items.filter(e=>month(e)<=until).at(-1));
         render({focus:node.id});
       });
       b.style.setProperty('--ink',node.color);
@@ -89,7 +98,6 @@
       if(node.id===focus)b.focus({preventScroll:true});
     }
     $('stats').replaceChildren(el('em','',live.length+' 条记忆'),el('i'),el('span','',unique(live.map(e=>e.date)).length+' 个日子'));
-    for(const item of ['time','topic'])$('by-'+item).setAttribute('aria-pressed',mode===item);
     drawEvents(live);
     drawTrack();
   }
@@ -112,6 +120,7 @@
       card.append(badge);
       for(const e of items.filter(e=>e.date===date)){
         const b=button('',e.title,()=>read(e.id));
+        b.dataset.id=e.id;
         b.append(icon('right'));
         card.append(b);
       }
@@ -214,7 +223,8 @@
   function seek(i){
     until=months[i];
     expanded=true;
-    selected=branchOf(atYear().filter(e=>month(e)<=until).at(-1));
+    const last=atYear().filter(e=>month(e)<=until).at(-1);
+    pick(last);selected=branchOf(last);
     resetView();
     render();
     announce(year+'年'+monthName(until)+'，'+$('stats').textContent);
@@ -256,7 +266,13 @@
     $('by-'+value).onclick=()=>{
       if(!entries.length)return;
       stop();
-      const event=atYear().filter(e=>branchOf(e)===selected && month(e)<=until).at(-1);
+      if(surface!=='tree'){
+        mode=value;
+        index=Index.build(entries,mode);
+        reveal();
+        render();centerSelection();return;
+      }
+      const event=entries.find(e=>e.id===currentId)||atYear().filter(e=>branchOf(e)===selected && month(e)<=until).at(-1);
       mode=value;
       expanded=true;
       selected=branchOf(event||atYear().filter(e=>month(e)<=until).at(-1));
@@ -274,20 +290,28 @@
   }
   const setHash=id=>{
     if(location.protocol==='file:')return;
-    history.replaceState(null,'',location.pathname+location.search+(id?'#'+encodeURIComponent(id):''));
+    const prefix=surface==='tree'?'':'view/'+surface;
+    const fragment=[prefix,id?encodeURIComponent(id):''].filter(Boolean).join('/');
+    history.replaceState(null,'',location.pathname+location.search+(fragment?'#'+fragment:''));
   };
   function read(id){
     const i=entries.findIndex(e=>e.id===id);
     if(i<0)return;
     const e=entries[i];
     dialog('detail','记忆片段','leaf');
-    detailId=id;
+    detailId=currentId=id;
+    if(surface!=='tree'){
+      reveal();
+      openSets[mode==='time'?'topic':'time']=null;
+    }
+    else openSets.time=openSets.topic=null;
     setHash(id);
     year=yearOf(e);
     groupEvents();
     if(!months.includes(until)||until<month(e))until=month(e);
     selected=branchOf(e);expanded=true;
     resetView();render();
+    if(surface!=='tree')centerSelection();
     const meta=el('div','meta');
     meta.append(el('time','',pretty(e.date)), '·',e.topic);
     const thought=el('section','insight');
@@ -327,37 +351,255 @@
     body.append(input,results);
     input.oninput();input.focus();
   }
-  function directory(){
-    dialog('directory','记忆目录','list');
-    const list=el('div');
-    list.id='chronology';
-    for(const y of unique(entries.map(yearOf)).reverse()){
-      const root=el('details');
-      root.open=y===year;
-      const stack=el('div');
-      const items=entries.filter(e=>yearOf(e)===y);
-      for(const id of unique(items.map(month)).reverse()){
-        const subset=items.filter(e=>month(e)===id);
-        const fold=el('details');
-        fold.open=id===until;
-        const label=el('summary','',monthName(id));
-        label.append(el('small','',subset.length+' 条记忆'));
-        fold.append(label,...subset.reverse().map(row));stack.append(fold);
-      }
-      root.append(el('summary','',y),stack);
-      list.append(root);
-    }
-    body.append(list);
+  // The diagram and the directory share both selection and expansion state.
+  const Index=window.MemoryIndex;
+  const host=$('workspace'),viewport=$('viewport'),diagram=$('diagram'),outline=$('outline');
+  const surfaces={tree:'view-tree',map:'view-map',outline:'chronicle'};
+  let surface='tree',currentId=null, index=null, mapScale=1;
+  const openSets={time:null,topic:null};
+  let controls=new Map(), currentMap=null;
+  const opened=()=>openSets[mode];
+  const current=()=>index.tasks.get(currentId);
+  function reveal(only=false){
+    if(only||!opened())openSets[mode]=new Set();
+    Index.parents(current()).forEach(n=>opened().add(n.key));
   }
+  function pick(event) {
+    currentId=event.id;
+    openSets.time=openSets.topic=null;
+  }
+  function useSurface(kind){
+    if(!entries.length)return;
+    stop();
+    surface=kind;
+    document.body.dataset.view=kind;
+    host.hidden=surface==='tree';
+    for(const [key,id] of Object.entries(surfaces)){
+      $(id).setAttribute('aria-pressed',key===kind);
+    }
+    $('sheet').hidden=kind!=='map';
+    outline.hidden=kind!=='outline';
+    resetView();
+    setHash(null);
+    if(kind==='tree'){
+      const e=entries.find(a=>a.id===currentId)||entries.at(-1);
+      year=yearOf(e);selected=branchOf(e);expanded=true;
+      if(!until.startsWith(year)||until<month(e))until=month(e);
+      render({resize:true});
+    }else{
+      render({resize:true});
+      centerSelection();
+    }
+  }
+  for(const [kind,id] of Object.entries(surfaces))$(id).onclick=()=>useSurface(kind);
+
+  function panelHeader(){
+    const path=$('pathline');
+    path.replaceChildren(el('strong','','PLAYGROUND'));
+    for(const n of Index.parents(current()))path.append(icon('right'),el('span','',n.name));
+    path.title=current()?.name||'';
+    const state=$('statusbar');
+    const left=el('span'),right=el('span','hint');
+    const count=index.tasks.size;
+    const shown=[...controls.values()].filter(b=>b.classList.contains('task')).length;
+    left.append(el('strong','',count+' 条记忆'), '当前展开 '+shown+' 条');
+    right.textContent=surface==='map'?'拖动画布平移 · 点击节点展开或收起':'方向键浏览 · 回车打开';
+    state.replaceChildren(left,right);
+    if(surface==='map'){
+      const percentage=button('percent',Math.round(currentMap.scale*100)+'%',()=>resizeMap(1));
+      percentage.title='恢复默认缩放';
+      state.append(percentage);
+    }
+  }
+  function makeNode(n){
+    const isTask=!!n.event;
+    let b;
+    if(isTask){
+      b=button('task','',()=>read(n.event.id));
+      b.dataset.id=n.event.id;
+      b.setAttribute('aria-current',currentId===n.event.id?'true':'false');
+      b.append(icon('leaf'),el('span','label',n.name));
+      if(surface==='outline')b.append(el('small','',mode==='time'?n.event.topic:n.event.date));
+      b.append(icon('right'));
+      b.title=n.event.date+' · '+n.name;
+    }else{
+      const open=opened().has(n.key);
+      b=button('branch','',()=>{
+        const rect=b.getBoundingClientRect();
+        if(open)opened().delete(n.key);
+        else opened().add(n.key);
+        renderIndex();
+        const target=controls.get(n.key);
+        const after=target.getBoundingClientRect();
+        viewport.scrollBy(after.x-rect.x,after.y-rect.y);
+        target.focus({preventScroll:true});
+        target.scrollIntoView({block:'nearest',inline:'nearest'});
+      });
+      b.dataset.key=n.key;
+      b.setAttribute('aria-expanded',open);
+      b.setAttribute('aria-label',n.name+'，'+n.count+' 条记忆');
+      b.title=(open?'收起':'展开')+' · '+n.count+' 条记忆';
+      if(n.depth===0)b.append(icon('logo'));
+      else if(surface==='outline')b.append(icon(n.depth===1?'folder':'calendar'));
+      const knob=el('span','knob');
+      knob.append(icon(surface==='outline'?'right':open?'minus':'plus'));
+      b.append(el('span','label',n.name),el('small','',n.count+(surface==='outline'?' 条记忆':'')),knob);
+    }
+    b.dataset.depth=n.depth;
+    b.style.setProperty('--ink',n.ink);
+    if(Index.parents(current()).includes(n))b.classList.add('in-path');
+    controls.set(n.key,b);
+    b.onkeydown=event=>nodeKeys(event,n,b);
+    return b;
+  }
+  function nodeKeys(event,node,b){
+    if(!['ArrowDown','ArrowUp','ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+    event.preventDefault();
+    const list=Array.from(controls.values());
+    let target;
+    switch(event.key){
+      case 'ArrowDown':target=list[list.indexOf(b)+1];break;
+      case 'ArrowUp':target=list[list.indexOf(b)-1];break;
+      case 'ArrowLeft':
+        if(opened().has(node.key))return b.click();
+        target=controls.get(node.parent?.key);break;
+      case 'ArrowRight':
+        if(node.children && !opened().has(node.key))return b.click();
+        target=controls.get(node.children?.[0]?.key);break;
+      case 'Home':target=list[0];break;
+      case 'End':target=list.at(-1);break;
+    }
+    if(target){
+      target.focus({preventScroll:true});
+      target.scrollIntoView({block:'nearest',inline:'nearest'});
+    }
+  }
+  function drawOutline(parent,rows){
+    for(const n of rows){
+      parent.append(makeNode(n));
+      if(n.children&&opened().has(n.key)){
+        const div=el('div','sub');
+        drawOutline(div,n.children);
+        parent.append(div);
+      }
+    }
+  }
+  function drawDiagram(){
+    const narrow=viewport.clientWidth<700;
+    const config=narrow?
+      {widths:[62,mode==='time'?54:72,mode==='time'?50:69,126],interval:25,step:54}:
+      {widths:[148,134,105,248],interval:clamp((viewport.clientWidth-730)/4,47,120),step:72};
+    // Compact the row spacing before resorting to vertical scrolling.
+    const terminals=Index.walk(index,opened()).filter(n=>!opened().has(n.key)).length;
+    if(!narrow){
+      config.step=clamp((viewport.clientHeight-36)/Math.max(1,terminals),48,72);
+      if(index.roots.length>1) config.step=Math.max(74,config.step);
+    }
+    const diagramLayout=Index.arrange(index,opened(),config);
+    const {rows,width,height}=diagramLayout;
+    const fullWidth=config.widths.reduce((sum,w)=>sum+w,0)+3*config.interval;
+    const pad=narrow?10:65;
+    const fit=clamp((viewport.clientWidth-pad*2)/fullWidth,.76,1);
+    const k=fit*mapScale;
+    const bottom=narrow?58:0;
+    const left=Math.max(pad,(viewport.clientWidth-k*width)/2);
+    const top=Math.max(16,(viewport.clientHeight-bottom-k*height)/2);
+    diagram.classList.toggle('packed',config.step<57);
+    currentMap={...diagramLayout,left,top,scale:k};
+    diagram.style.left=left+'px';diagram.style.top=top+'px';
+    diagram.style.transform='scale('+k+')';
+    diagram.style.width=width+'px';diagram.style.height=height+'px';
+    $('sheet').style.width=Math.ceil(2*left+k*width)+'px';
+    $('sheet').style.height=Math.ceil(2*top+k*height+bottom)+'px';
+    $('bigger').disabled=mapScale>=2;
+    $('smaller').disabled=mapScale<=.5;
+    const svgNS='http://www.w3.org/2000/svg';
+    const edges=document.createElementNS(svgNS,'svg');
+    edges.setAttribute('class','edges');
+    edges.setAttribute('aria-hidden','true');
+    edges.style.width=width+'px';edges.style.height=height+'px';
+    diagram.append(edges);
+    const coords=new Map();
+    for(const pos of rows){
+      const {x,y,width:w,node}=pos;
+      coords.set(node.key,pos);
+      const b=makeNode(node);
+      b.style.left=x+'px';b.style.top=y+'px';b.style.width=w+'px';
+      diagram.append(b);
+      if(!node.parent)continue;
+      const start=coords.get(node.parent.key);
+      const sx=start.x+start.width,sy=start.y,dx=(x-sx)*.53;
+      const edge=document.createElementNS(svgNS,'path');
+      edge.setAttribute('d','M'+sx+' '+sy+' C'+(sx+dx)+' '+sy+','+(x-dx)+' '+y+','+x+' '+y);
+      edge.setAttribute('stroke',node.ink);
+      edge.setAttribute('stroke-opacity',node.depth===1?'.64':'.52');
+      edge.setAttribute('stroke-width',narrow?'1.4':'1.7');
+      edges.append(edge);
+    }
+  }
+  function renderIndex(){
+    controls=new Map();
+    outline.replaceChildren();
+    diagram.replaceChildren();
+    if(surface==='map')drawDiagram();
+    else drawOutline(outline,index.roots);
+    panelHeader();
+  }
+  function centerSelection(){
+    if(!current())return;
+    const position=controls.get(current().key)||Index.parents(current()).reverse().map(n=>controls.get(n.key)).find(Boolean);
+    if(position)position.scrollIntoView({block:'nearest',inline:'nearest'});
+  }
+  function resizeMap(k){
+    if(surface!=='map'||!currentMap)return;
+    const old=currentMap;
+    const x=(viewport.scrollLeft+viewport.clientWidth/2-old.left)/old.scale;
+    const y=(viewport.scrollTop+viewport.clientHeight/2-old.top)/old.scale;
+    mapScale=clamp(k,.5,2);
+    renderIndex();
+    viewport.scrollTo(currentMap.left+x*currentMap.scale-viewport.clientWidth/2,
+                      currentMap.top+y*currentMap.scale-viewport.clientHeight/2);
+  }
+  let moveStart;
+  viewport.addEventListener('pointerdown',ev=>{
+    if(surface!=='map'||ev.button!==0||ev.target.closest('button')||ev.pointerType==='touch')return;
+    viewport.setPointerCapture(ev.pointerId);
+    viewport.classList.add('dragging');
+    moveStart=[ev.clientX+viewport.scrollLeft,ev.clientY+viewport.scrollTop];
+  });
+  viewport.addEventListener('pointermove',ev=>{
+    if(!moveStart)return;
+    viewport.scrollTo(moveStart[0]-ev.clientX,moveStart[1]-ev.clientY);
+  });
+  viewport.addEventListener('lostpointercapture',()=>{
+    moveStart=null;viewport.classList.remove('dragging');
+  });
+  $('fold-all').onclick=()=>{opened().clear();renderIndex();viewport.scrollTo(0,0);};
+  $('open-all').onclick=()=>{
+    openSets[mode]=new Set(index.branches.keys());
+    renderIndex();
+    centerSelection();
+  };
+  $('locate').onclick=()=>{
+    reveal(true);
+    mapScale=1;renderIndex();
+    centerSelection();
+    controls.get(current().key)?.focus({preventScroll:true});
+  };
   $('search-open').onclick=search;
-  $('chronicle').onclick=directory;
+  document.body.dataset.view='tree';
   $('dismiss').onclick=()=>panel.close();
   panel.onclick=e=>{
     const r=panel.getBoundingClientRect();
     if(e.target===panel && (e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))panel.close();
   };
   panel.onclose=()=>{
-    if(detailId)setHash(null);
+    if(detailId){
+      setHash(null);
+      const focused=surface==='tree'?
+        [...events.querySelectorAll('button')].find(b=>b.dataset.id===currentId):controls.get(current().key);
+      focused?.focus({preventScroll:true});
+    }
     detailId=panelType=null;
     body.replaceChildren();
   };
@@ -370,7 +612,7 @@
       }
       return;
     }
-    if(e.key==='Escape' && selected){selected=null;stop();render();}
+    if(e.key==='Escape' && selected && surface==='tree'){selected=null;stop();render();}
   });
   function transform(){
     const {x,y,k}=view;
@@ -385,6 +627,7 @@
     $('bigger').disabled=$('smaller').disabled=false;
   }
   function zoom(delta){
+    if(surface==='map'){resizeMap(mapScale+delta);return;}
     const k=clamp(view.k+delta,.75,2);
     const ratio=k/view.k;
     view={k,x:innerWidth/2*(1-ratio)+ratio*view.x,y:innerHeight/2*(1-ratio)+ratio*view.y};
@@ -392,7 +635,10 @@
   }
   $('bigger').onclick=()=>zoom(.25);
   $('smaller').onclick=()=>zoom(-.25);
-  $('center').onclick=()=>{resetView();positionEvents();};
+  $('center').onclick=()=>{
+    if(surface==='map'){resizeMap(1);centerSelection();return;}
+    resetView();positionEvents();
+  };
   const garden=$('garden');
   let drag;
   garden.onpointerdown=e=>{
@@ -473,12 +719,17 @@
       groupEvents();
       if(wasLatest||!months.includes(until))until=months.at(-1);
       if(initial||!groups.some(g=>g.id===selected)||wasLatest&&selected!==null)selected=branchOf(atYear().at(-1));
-      render();
+      if(initial||!entries.some(e=>e.id===currentId)||wasLatest && surface==='tree' && !detailId)currentId=entries.at(-1).id;
       let id=detailId;
-      if(initial){try{id=decodeURIComponent(location.hash.slice(1));}catch{id=null;}}
+      if(initial){
+        const parts=location.hash.slice(1).split('/');
+        const viewLink=parts[0]==='view' && ['map','outline'].includes(parts[1]);
+        try{id=decodeURIComponent(parts[viewLink?2:0]||'');}catch{id=null;}
+        if(viewLink)useSurface(parts[1]);
+        else render();
+      }else render();
       if(id && entries.some(e=>e.id===id))read(id);
       else if(detailId)panel.close();
-      else if(panelType==='directory')directory();
       else if(panelType==='search')body.querySelector('input')?.oninput();
       if(!initial)announce('记忆已更新');
     } catch {

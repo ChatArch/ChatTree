@@ -1,6 +1,6 @@
 # ChatTree
 
-ChatTree turns a workspace journal into an interactive tree. Follow a year down to a month, day and task, browse by topic, search the journal or replay its growth.
+ChatTree presents a workspace journal as a growing tree, a collapsible mind map and an expandable outline. Follow a year down to a month, day and task, browse by topic, search the journal or replay its growth.
 
 The standalone web viewer in the repository’s `web/` folder reads a curated event file. The Python package’s existing `chattree --tree` option lists its CLI commands.
 

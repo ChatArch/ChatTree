@@ -30,6 +30,11 @@
     <symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
     <symbol id="target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 3v4m9 5h-4m-5 5v4M7 12H3"/></symbol>
     <symbol id="exit" viewBox="0 0 24 24"><path d="M9 4v5H4m11-5v5h5M4 15h5v5m6 0v-5h5"/></symbol>
+    <symbol id="branches" viewBox="0 0 24 24"><path d="M7 12h2a3 3 0 0 0 3-3V8a3 3 0 0 1 3-3h2m-10 7h2a3 3 0 0 1 3 3v1a3 3 0 0 0 3 3h2"/><rect x="2" y="9.5" width="5" height="5" rx="1.5"/><rect x="17" y="2.5" width="5" height="5" rx="1.5"/><rect x="17" y="16.5" width="5" height="5" rx="1.5"/></symbol>
+    <symbol id="folder" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h5l2.5 3H19a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></symbol>
+    <symbol id="calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7.5 3v4m9-4v4M3 10h18m-13 5h3"/></symbol>
+    <symbol id="out" viewBox="0 0 24 24"><path d="m7 8 5-5 5 5m0 8-5 5-5-5"/></symbol>
+    <symbol id="in" viewBox="0 0 24 24"><path d="m7 4 5 5 5-5m0 16-5-5-5 5"/></symbol>
   </svg>
   <main id="garden" aria-label="工作区记忆树">
     <canvas id="sky" aria-hidden="true"></canvas>
@@ -43,15 +48,34 @@
   </main>
   <header>
     <div class="brand"><svg><use href="#logo"/></svg>ChatTree</div>
-    <nav class="switch" aria-label="切换视角">
-      <button id="by-time" aria-pressed="true"><svg><use href="#date"/></svg>时间视角</button>
-      <button id="by-topic" aria-pressed="false"><svg><use href="#topic"/></svg>主题视角</button>
+    <nav class="switch" aria-label="视图">
+      <button id="view-tree" aria-pressed="true"><svg><use href="#leaf"/></svg>记忆树</button>
+      <button id="view-map" aria-pressed="false"><svg><use href="#branches"/></svg>思维导图</button>
+      <button id="chronicle" aria-pressed="false"><svg><use href="#list"/></svg>目录</button>
     </nav>
     <div class="tools">
+      <div class="grouping" role="group" aria-label="分组方式">
+        <button id="by-time" aria-pressed="true"><svg><use href="#date"/></svg>时间</button>
+        <button id="by-topic" aria-pressed="false"><svg><use href="#topic"/></svg>主题</button>
+      </div>
       <button id="search-open" aria-label="搜索记忆" title="搜索记忆"><svg><use href="#search"/></svg><span>搜索记忆</span><kbd>⌘ K</kbd></button>
-      <button id="chronicle" class="icon" title="记忆目录" aria-label="记忆目录"><svg><use href="#list"/></svg></button>
     </div>
   </header>
+  <section id="workspace" hidden aria-label="层级浏览">
+    <div id="workbar">
+      <div id="pathline"></div>
+      <div class="actions">
+        <button id="open-all" title="展开全部分支"><svg><use href="#out"/></svg>全部展开</button>
+        <button id="fold-all" title="收起全部分支"><svg><use href="#in"/></svg>全部收起</button>
+        <button id="locate" title="只展开选中任务的路径"><svg><use href="#target"/></svg>定位当前</button>
+      </div>
+    </div>
+    <div id="viewport" tabindex="0">
+      <div id="sheet"><div id="diagram" aria-label="记忆思维导图"></div></div>
+      <div id="outline" aria-label="记忆目录"></div>
+    </div>
+    <div id="statusbar"></div>
+  </section>
   <section class="heading" aria-label="概览">
     <div class="eyebrow"><i></i>PLAYGROUND</div>
     <h1>记忆之树</h1>

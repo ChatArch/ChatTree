@@ -2,6 +2,16 @@
 
 A static, dependency-free viewer for a curated workspace journal. The year opens a canopy of months or topics. Each branch reveals dates, then titles. Select a task to read the event and its takeaway. The bottom timeline replays the year. Search matches text, tags, ISO date and topic. A fragment such as `#first-note` opens a specific entry.
 
+## Browse the journal
+
+- **Tree** shows the current year and can replay it month by month.
+- **Mind map** opens at `#view/map`. Follow the colored branches from left to right. Click a branch to toggle its children. Drag or scroll the canvas and zoom with the controls.
+- **Outline** opens at `#view/outline`. Use Up and Down to move between visible rows, Right to expand, Left to collapse or go to the parent, and Enter to activate a node.
+
+Both structured views share expansion state. The initial path ends at the latest entry. Use the locate button to keep only the selected path open. Switching from dates to topics regroups the same entries without duplicating data. A link such as `#view/map/index-test` opens a specific detail in the map.
+
+Run `node --test tests/tree.test.cjs` from the repository root to check multi-event days, topic grouping and large archives.
+
 ## Preview
 
 From the repository root, put only the viewer and its example into a new staging folder. Bind to loopback for local review.
