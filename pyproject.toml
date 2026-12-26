@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "ChatTree"
 dynamic = ["version"]
-description = "ChatTree: ChatArch placeholder package with a truthful CLI tree."
+description = "ChatTree: Review workspace cards and explore multi-machine task trees."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
@@ -29,14 +29,17 @@ Documentation = "https://arch.gh.wzhecnu.cn/ChatTree/"
 chattree = "chattree.cli:main"
 
 [project.optional-dependencies]
-dev = ["build", "pytest", "twine"]
+web = ["PyYAML>=6,<7"]
+dev = ["PyYAML>=6,<7", "build", "pytest", "twine"]
 docs = ["mkdocs>=1.6,<2.0", "mkdocs-material>=9.5,<9.7", "mkdocs-static-i18n>=1.2,<2.0", "mike>=2.0,<3.0"]
 
 [tool.setuptools.dynamic]
 version = {attr = "chattree.__version__"}
 
-[tool.setuptools.packages.find]
-where = ["src"]
-
 [tool.setuptools]
-include-package-data = true
+packages = ["chattree", "chattree.web"]
+package-dir = {chattree = "src/chattree", "chattree.web" = "web"}
+include-package-data = false
+
+[tool.setuptools.package-data]
+"chattree.web" = ["*.js", "index.html", "style.css", "ginkgo*.webp", "*.md", "memories.example.json", "requirements.txt"]

@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="mist">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f9fbfa">
+  <title>ChatTree · 记忆之树</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 30V15M16 25Q3 24 3 10Q16 11 16 25M16 20Q17 6 29 5Q31 17 16 20' stroke='%2381e4bc' fill='none' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./tree.js"></script>
+  <script defer src="./today.js"></script>
+  <script defer src="./pool.js"></script>
+  <script defer src="./checks.js"></script>
+  <script defer src="./markdown.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body data-view="outline">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="logo" viewBox="0 0 40 40"><path d="M20 35V17m0 15Q2 29 6 14q13 4 14 18Zm0-4Q38 25 34 10 21 15 20 28Zm0-10Q12 11 20 3q7 7 0 15Z"/><path d="m11 21 9 11 9-14M14 36h12"/></symbol>
+    <symbol id="date" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="topic" viewBox="0 0 24 24"><path d="M9 7h4q3 0 3 3v4m-7 3h4q3 0 3-3v-1"/><circle cx="6" cy="7" r="3"/><circle cx="6" cy="17" r="3"/><circle cx="18" cy="12" r="3"/></symbol>
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.7M3 12h.7M3 18h.7"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="M7 4.6v14.8a.6.6 0 0 0 .95.52l12-7.4a.6.6 0 0 0 0-1.04l-12-7.4a.6.6 0 0 0-.95.52Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path d="M9 6v12m6-12v12" stroke-width="3.5"/></symbol>
+    <symbol id="right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="prev" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+    <symbol id="leaf" viewBox="0 0 24 24"><path d="M5 18Q-1 6 13 5q6 0 8-3 1 22-16 16Zm-2 3L15 10"/></symbol>
+    <symbol id="spark" viewBox="0 0 24 24"><path d="M10 4Q11 13 19 13 11 14 10 22 9 14 1 13 9 12 10 4ZM19 2v6m-3-3h6"/></symbol>
+    <symbol id="reset" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 3 8M3 5v6h6"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 3v4m9 5h-4m-5 5v4M7 12H3"/></symbol>
+    <symbol id="exit" viewBox="0 0 24 24"><path d="M9 4v5H4m11-5v5h5M4 15h5v5m6 0v-5h5"/></symbol>
+    <symbol id="branches" viewBox="0 0 24 24"><path d="M7 12h2a3 3 0 0 0 3-3V8a3 3 0 0 1 3-3h2m-10 7h2a3 3 0 0 1 3 3v1a3 3 0 0 0 3 3h2"/><rect x="2" y="9.5" width="5" height="5" rx="1.5"/><rect x="17" y="2.5" width="5" height="5" rx="1.5"/><rect x="17" y="16.5" width="5" height="5" rx="1.5"/></symbol>
+    <symbol id="folder" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h5l2.5 3H19a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></symbol>
+    <symbol id="calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7.5 3v4m9-4v4M3 10h18m-13 5h3"/></symbol>
+    <symbol id="out" viewBox="0 0 24 24"><path d="m7 8 5-5 5 5m0 8-5 5-5-5"/></symbol>
+    <symbol id="in" viewBox="0 0 24 24"><path d="m7 4 5 5 5-5m0 16-5-5-5 5"/></symbol>
+    <symbol id="dir-open" viewBox="0 0 24 24"><path d="M3 18V5a1 1 0 0 1 1-1h5l3 3h7a1 1 0 0 1 1 1v2M3 19h16l3-9H6z"/></symbol>
+    <symbol id="paper" viewBox="0 0 24 24"><path d="M5 3h9l5 5v13H5ZM14 3v6h5M9 13h6M9 17h4"/></symbol>
+    <symbol id="hierarchy" viewBox="0 0 24 24"><path d="M4 4v13a2 2 0 0 0 2 2h4M4 9h6M11 6h9v6h-9zM11 16h9v6h-9z"/></symbol>
+    <symbol id="return" viewBox="0 0 24 24"><path d="M10 5l-7 7 7 7M3 12h18"/></symbol>
+    <symbol id="pool-icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 10v10"/></symbol>
+    <symbol id="tiles" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+    <symbol id="palette" viewBox="0 0 24 24"><path d="M11 21a9 9 0 1 1 10-9c0 2-1.2 3-3.3 3H15c-1.7 0-2.6 1-2.2 2.8.6 2-.3 3.2-1.8 3.2Z"/><circle cx="7" cy="12" r=".8"/><circle cx="9.5" cy="8" r=".8"/><circle cx="14.3" cy="7.6" r=".8"/><circle cx="17.4" cy="11" r=".8"/></symbol>
+    <symbol id="ok" viewBox="0 0 24 24"><path d="m5 12 4.5 5L20 6"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="updown" viewBox="0 0 24 24"><path d="M7 4v16m-4-4 4 4 4-4M17 20V4m-4 4 4-4 4 4"/></symbol>
+    <symbol id="goto" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></symbol>
+    <symbol id="terminal" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m6 9 3 3-3 3m6 0h5"/></symbol>
+    <symbol id="pen" viewBox="0 0 24 24"><path d="m4 15 12-12 5 5-12 12-6 1 1-6Zm9-9 5 5M4 15l5 5"/></symbol>
+    <symbol id="check-icon" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="18" rx="3"/><path d="M9 6V3h6v3zM8 14l3 3 5-6"/></symbol>
+  </svg>
+  <main id="garden" aria-label="工作区记忆树">
+    <canvas id="sky" aria-hidden="true"></canvas>
+    <div id="world">
+      <div id="landscape" aria-hidden="true"></div>
+      <div id="nodes" aria-label="展开记忆分支"></div>
+    </div>
+    <svg id="stems" aria-hidden="true"></svg>
+    <section id="events" hidden aria-label="日期与任务"></section>
+    <div id="loading" role="status">正在读取记忆…</div>
+  </main>
+  <header>
+    <div class="brand"><svg><use href="#logo"/></svg>ChatTree</div>
+    <nav class="switch" aria-label="视图">
+      <button id="chronicle" aria-pressed="true"><svg><use href="#hierarchy"/></svg>目录树</button>
+      <button id="view-pool" aria-pressed="false"><svg><use href="#pool-icon"/></svg>任务池</button>
+      <button id="view-map" aria-pressed="false"><svg><use href="#branches"/></svg>思维导图</button>
+      <button id="view-tree" aria-pressed="false"><svg><use href="#leaf"/></svg>记忆树</button>
+      <button id="view-checks" aria-pressed="false"><svg><use href="#check-icon"/></svg>巡检</button>
+    </nav>
+    <div class="tools">
+      <div class="grouping" role="group" aria-label="分组方式">
+        <button id="by-time" aria-pressed="true"><svg><use href="#date"/></svg>时间</button>
+        <button id="by-topic" aria-pressed="false"><svg><use href="#topic"/></svg>主题</button>
+      </div>
+      <button id="search-open" aria-label="搜索任务" title="搜索任务"><svg><use href="#search"/></svg><span>搜索任务</span><kbd>⌘ K</kbd></button>
+      <button id="today-toggle" aria-label="今日候选，已选 0 项" title="打开今日候选" aria-expanded="false" aria-controls="today-panel"><svg><use href="#spark"/></svg><span>今日候选</span><b id="today-count" hidden>0</b></button>
+      <button id="theme-open" aria-label="配色" title="切换配色" aria-expanded="false" aria-controls="themes"><svg><use href="#palette"/></svg></button>
+      <div id="themes" hidden role="group" aria-label="界面配色">
+        <button data-palette="mist"><i></i>青瓷<svg><use href="#ok"/></svg></button>
+        <button data-palette="paper"><i></i>暖纸<svg><use href="#ok"/></svg></button>
+        <button data-palette="night"><i></i>墨夜<svg><use href="#ok"/></svg></button>
+      </div>
+    </div>
+  </header>
+  <section id="checks" hidden aria-label="工作区巡检">
+    <div class="check-page">
+      <div class="check-heading">
+        <div><div class="pool-kicker">CHATTREE　/　WORKSPACE 0.1</div><h1>工作区巡检</h1></div>
+        <span class="check-mode" id="check-mode">只读试运行</span>
+      </div>
+      <div class="check-line"><div id="check-select" role="group" aria-label="查看各机巡检"></div><span id="check-update" aria-live="polite"></span></div>
+      <div id="check-hosts"></div>
+      <section class="check-section" id="schedules" hidden><h2>运行计划</h2><div id="schedule-list"></div></section>
+      <section class="check-section"><h2>相关任务</h2><div id="check-review"></div></section>
+      <details class="check-section"><summary>检查范围与计数说明</summary>
+        <p>只检查工作区约定层级、任务控制文件和已标记的卡片。跳过链接和工作副本内部。普通旧卡不算格式错误，未收录项目不算待办。</p>
+        <p>同一项目可能同时缺少需求和进展。日志修改时间较新只提示复核。候选建议不计入承诺，待验收也不表示检查失败。</p>
+        <p>仅显示统计数字和获准展示的任务。原始日志、文件名和未收录的项目细节留在各自机器。时间按浏览器所在时区显示。</p>
+      </details>
+    </div>
+  </section>
+  <section id="pool" hidden aria-label="任务池">
+    <div class="pool-page">
+      <div class="pool-title">
+        <div class="pool-intro"><div class="pool-kicker">PLAYGROUND</div><h1>任务池</h1><span id="pool-total"></span></div>
+      </div>
+      <div id="filters">
+        <div class="filter-wrap">
+          <svg><use href="#search"/></svg>
+          <input type="search" id="pool-query" aria-label="搜索任务池" placeholder="搜索任务、项目、成果或标签" autocomplete="off">
+        </div>
+        <div class="pool-selects">
+          <label><select id="pool-topic" aria-label="按主题筛选"></select><svg><use href="#down"/></svg></label>
+          <label><select id="pool-status" aria-label="按状态筛选"></select><svg><use href="#down"/></svg></label>
+          <label><select id="pool-month" aria-label="按月份筛选"></select><svg><use href="#down"/></svg></label>
+          <label><select id="pool-tag" aria-label="添加标签筛选"></select><svg><use href="#down"/></svg></label>
+        </div>
+        <button id="pool-reset" title="清空筛选"><svg><use href="#reset"/></svg>重置</button>
+      </div>
+      <div id="pool-active"></div>
+      <div class="pool-subbar">
+        <strong id="pool-count" aria-live="polite"></strong>
+        <button id="pool-follow" aria-pressed="false" title="包括已确认下一步、候选和待确认旧记录"><svg><use href="#ok"/></svg>后续记录</button>
+        <label class="sort-by"><svg><use href="#updown"/></svg><select id="pool-sort" aria-label="排序"><option value="new">日期从新到旧</option><option value="old">日期从旧到新</option><option value="title">按标题排序</option></select></label>
+        <div class="layouts" role="group" aria-label="任务池布局">
+          <button id="pool-list" title="列表" aria-label="列表" aria-pressed="true"><svg><use href="#list"/></svg></button>
+          <button id="pool-cards" title="卡片" aria-label="卡片" aria-pressed="false"><svg><use href="#tiles"/></svg></button>
+        </div>
+      </div>
+      <div id="pool-rows"></div>
+      <div class="empty-pool" hidden><svg><use href="#search"/></svg>没有匹配的任务<button id="pool-clear">清除筛选条件</button></div>
+      <div class="pool-pages"><button id="pool-prev"><svg><use href="#prev"/></svg>上一页</button><span id="page-number"></span><button id="pool-next">下一页<svg><use href="#right"/></svg></button></div>
+    </div>
+  </section>
+  <section id="workspace" hidden aria-label="层级浏览">
+    <div id="directory-head">
+      <div class="directory-name"><span>Playground</span><span id="matches" aria-live="polite"></span></div>
+      <div class="machine-picker">
+        <label for="machine-select">机器</label>
+        <select id="machine-select" aria-label="选择机器范围"></select>
+        <span id="machine-summary" aria-live="polite"></span>
+      </div>
+      <div class="filter-wrap">
+        <svg><use href="#search"/></svg><input id="filter-tree" type="search" placeholder="筛选目录、日期或任务" aria-label="筛选目录、日期或任务" autocomplete="off">
+      </div>
+    </div>
+    <div id="workbar">
+      <div id="pathline"></div>
+      <div class="actions">
+        <button id="open-all" title="展开全部分支"><svg><use href="#out"/></svg>全部展开</button>
+        <button id="fold-all" title="收起全部分支"><svg><use href="#in"/></svg>全部收起</button>
+        <button id="locate" title="只展开选中任务的路径"><svg><use href="#target"/></svg>定位当前</button>
+      </div>
+    </div>
+    <div id="viewport" tabindex="0">
+      <div id="sheet"><div id="diagram" aria-label="记忆思维导图"></div></div>
+      <div id="outline" role="tree" aria-label="记忆目录"></div>
+      <div id="no-match" hidden>没有匹配的任务</div>
+    </div>
+    <article id="reader" aria-label="记忆正文">
+      <div class="reader-nav">
+        <button id="reader-back"><svg><use href="#return"/></svg>返回目录</button>
+        <div id="trail"></div>
+        <div class="paging">
+          <button id="older" aria-label="上一条记忆" title="上一条"><svg><use href="#prev"/></svg></button>
+          <span id="ordinal"></span>
+          <button id="newer" aria-label="下一条记忆" title="下一条"><svg><use href="#right"/></svg></button>
+        </div>
+      </div>
+      <div id="reading" tabindex="-1">
+        <div class="page">
+          <div id="sprig" aria-hidden="true"></div>
+          <div id="article-body"></div>
+          <section id="nearby" aria-label="相关任务"></section>
+        </div>
+      </div>
+    </article>
+    <aside id="today-panel" aria-label="今日候选">
+      <div class="today-head">
+        <div><h2>今日候选</h2></div>
+        <button id="today-close" aria-label="收起今日候选" title="收起今日候选"><svg><use href="#close"/></svg></button>
+      </div>
+      <p class="today-intro">勾选今天想做的事。选择只在本页有效，不会派发任务。</p>
+      <div id="today-list"></div>
+      <div id="today-empty" hidden>当前范围没有依据充分的候选。</div>
+      <div id="today-summary" aria-live="polite"></div>
+    </aside>
+    <div id="statusbar"></div>
+  </section>
+  <section class="heading" aria-label="概览">
+    <div class="eyebrow"><i></i>PLAYGROUND</div>
+    <h1>记忆之树</h1>
+    <div id="stats"></div>
+  </section>
+  <div class="zoom" aria-label="画布控制">
+    <button class="icon" id="bigger" aria-label="放大" title="放大"><svg><use href="#plus"/></svg></button>
+    <button class="icon" id="smaller" aria-label="缩小" title="缩小"><svg><use href="#minus"/></svg></button>
+    <button class="icon" id="center" aria-label="回到全景" title="回到全景"><svg><use href="#target"/></svg></button>
+    <button class="icon" id="full" aria-label="全屏" title="全屏"><svg><use href="#expand"/></svg></button>
+  </div>
+  <footer>
+    <div class="history">
+      <button id="replay" title="播放生长历程"><span class="disc"><svg><use href="#play"/></svg></span><span id="play-label">生长回放</span></button>
+      <div id="track" aria-label="按月回望"></div>
+      <button id="latest" title="回到最新" aria-label="回到最新"><svg><use href="#reset"/></svg></button>
+    </div>
+  </footer>
+  <dialog id="panel" aria-labelledby="panel-heading">
+    <div class="panel-bar"><h2 id="panel-heading"></h2><button class="icon" id="dismiss" aria-label="关闭"><svg><use href="#close"/></svg></button></div>
+    <div id="body"></div>
+  </dialog>
+  <div id="announcement" class="sr" aria-live="polite"></div>
+</body>
+</html>

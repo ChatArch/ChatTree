@@ -1,0 +1,2 @@
+# Only needed to compile project cards for the static viewer.
+PyYAML>=6.0,<7
