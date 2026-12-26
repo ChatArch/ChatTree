@@ -16,7 +16,7 @@ The standalone web viewer in the repository’s `web/` folder reads a curated ev
 
     ---
 
-    Inspect the current real command surface: [`chattree --tree`](cli-tree.md).
+    Inspect the current real command surface: [`chattree --tree`](cli-tree.md) / `chattree --tree-brief`.
 
 -   :material-file-tree: **Tree Boundary**
 
@@ -28,7 +28,7 @@ The standalone web viewer in the repository’s `web/` folder reads a curated ev
 
     ---
 
-    `--tree`, README, MkDocs, and tests must stay synchronized.
+    `--tree`, `--tree-brief`, README, MkDocs, and tests must stay synchronized.
 
 </div>
 
@@ -38,6 +38,7 @@ The standalone web viewer in the repository’s `web/` folder reads a curated ev
 pip install ChatTree
 chattree --version
 chattree --tree
+chattree --tree-brief
 ```
 
 ## Development Verification

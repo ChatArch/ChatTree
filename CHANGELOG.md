@@ -23,6 +23,14 @@
 - Open the journal in a searchable, virtualized directory by default. The reading pane keeps the selected task beside the tree on desktop and returns to the same row on mobile.
 
 - Added a standalone web viewer for curated workspace events with a growing tree, a collapsible mind map, an outline, time and topic grouping, search, keyboard navigation and growth playback. The Python distribution is unchanged.
+## 0.1.2 - 2026-08-22
+
+### Changed
+
+- Replaced the package-local CLI tree renderer with ChatStyle's registered Click tree runtime.
+- Added the top-level `chattree --tree-brief` contract alongside `--version` and `--tree`.
+- Required bounded Click and `chatstyle>=0.2.0,<0.3.0`; ChatEnv remains absent because the package has no env/profile/config behavior.
+- Expanded tests, bilingual docs, and CI to verify editable and built-wheel CLI contracts.
 
 ## 0.1.1 - 2026-08-12
 

@@ -16,7 +16,7 @@ ChatTree 默认以目录树展示工作记录。左侧逐级展开，中央直�
 
     ---
 
-    查看当前真实命令面：[`chattree --tree`](cli-tree.md)。
+    查看当前真实命令面：[`chattree --tree`](cli-tree.md) / `chattree --tree-brief`。
 
 -   :material-file-tree: **Tree 边界**
 
@@ -28,7 +28,7 @@ ChatTree 默认以目录树展示工作记录。左侧逐级展开，中央直�
 
     ---
 
-    `--tree`、README、MkDocs 和测试必须同步更新。
+    `--tree`、`--tree-brief`、README、MkDocs 和测试必须同步更新。
 
 </div>
 
@@ -38,6 +38,7 @@ ChatTree 默认以目录树展示工作记录。左侧逐级展开，中央直�
 pip install ChatTree
 chattree --version
 chattree --tree
+chattree --tree-brief
 ```
 
 ## 开发验证
