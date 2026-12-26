@@ -11,6 +11,14 @@ window.makeChecks=({$,el,button,icon,onTask})=>{
   ];
   const reasons={stale:'进展有更新',pending:'核对验收',candidate:'可选建议',invalid:'格式异常',
     duplicate:'标识重复',missing_link:'关联缺失'};
+  function maintenance(report){
+    const m=report.maintenance;
+    if(!m||!Number.isSafeInteger(m.moved)||!Number.isSafeInteger(m.verified)||
+        m.verified<0||m.moved<m.verified||typeof m.checked_at!=='string'||
+        !Number.isFinite(Date.parse(m.checked_at)))return null;
+    return m;
+  }
+  const summary=({moved,verified})=>'已移入 .trash '+moved+' 项 · 已核对 '+verified+' 项';
   function card(report){
     const box=el('article','check-host');
     const head=el('div','check-top');
@@ -30,6 +38,14 @@ window.makeChecks=({$,el,button,icon,onTask})=>{
       info.append(row);
     }
     box.append(head,time,totals,info);
+    const m=maintenance(report);
+    if(m){
+      const note=el('div','check-maintenance',summary(m));
+      const verified=el('time','', '核对时间 '+new Date(m.checked_at).toLocaleString('zh-CN',{hour12:false}));
+      verified.dateTime=m.checked_at;
+      note.append(verified);
+      box.append(note);
+    }
     return box;
   }
   function draw(){
@@ -41,7 +57,12 @@ window.makeChecks=({$,el,button,icon,onTask})=>{
       const b=button('',value||'全部机器',()=>{active=value;draw();});
       b.setAttribute('aria-pressed',active===value);menu.append(b);
     }
-    $('check-update').textContent=filtered.length?'已收到 '+filtered.length+' 台机器的巡检结果 · 本轮未移动文件':'尚未收到巡检结果';
+    const receipts=filtered.map(maintenance).filter(Boolean);
+    const total=receipts.reduce((sum,m)=>({moved:sum.moved+m.moved,verified:sum.verified+m.verified}),
+      {moved:0,verified:0});
+    $('check-mode').textContent=receipts.length?'只读查看':'只读巡检';
+    const detail=receipts.length?summary(total):'只读巡检';
+    $('check-update').textContent=filtered.length?filtered.length+' 台机器 · '+detail:'尚未收到巡检结果';
     $('check-hosts').replaceChildren(...filtered.map(card));
     const list=$('check-review');
     list.replaceChildren();
@@ -71,7 +92,7 @@ window.makeChecks=({$,el,button,icon,onTask})=>{
       line.append(el('strong','',name),el('span','',frequency),el('small','',source),el('span','',note));
       list.append(line);
     };
-    row('双机项目巡检','本次手动运行','ChatTree','只读，未启用定时清理');
+    row('工作区巡检','本次手动运行','ChatTree','巡检只读，未启用定时清理');
     for(const job of schedule.items){
       row(job.name,job.schedule,job.runner,job.enabled?job.note:'已暂停');
     }

@@ -85,4 +85,6 @@ Open `#view/checks` to compare the most recent read-only inspections. An older a
 python3 web/workspace_check.py --root /path/to/workspace --machine Studio
 ```
 
+An inspection may include a separate `maintenance` receipt with nonnegative integer counts `moved` and `verified` and an ISO timestamp `checked_at`. The first count records entries moved to that machine’s `.trash`. The second counts entries verified at their destinations. The viewer totals only receipts from the selected machines and never infers moves from temporary-file counts. A report without a receipt remains a read-only inspection. Keep filenames and recovery details on the source machine.
+
 The checker inspects shallow project directories and selected cards. It skips symbolic links and does not descend into repository contents, dependency trees, build folders or existing trash. Missing documents can overlap. A newer progress file prompts review without changing the card. Old temporary files are counted only. The optional `--detail` argument writes an exclusive, local-only audit file. Keep that file off the server. Before sharing, qualify issue IDs the same way as the task index and include only IDs present in the approved export. The checker does not move files or install a schedule.

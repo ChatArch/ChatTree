@@ -905,8 +905,8 @@ body[data-view=checks] :is(.zoom,.grouping){display:none}
 .check-heading h1{margin:8px 0 0;color:var(--ink-main);font-size:34px;font-weight:600;letter-spacing:.04em}
 .check-mode,.check-ok,.check-late{font-size:12px;color:var(--accent);background:var(--soft);padding:4px 10px;border-radius:6px}
 .check-late{color:var(--gold)}
-.check-line{margin:24px 0 16px}
-#check-select{gap:5px}
+.check-line{margin:24px 0 16px;flex-wrap:wrap}
+#check-select{gap:5px;flex-wrap:wrap;max-width:100%;min-width:0}
 #check-select button{font-size:13px;color:var(--muted);height:32px;padding:0 13px;border-radius:7px}
 #check-select button[aria-pressed=true]{background:var(--select);color:var(--accent);font-weight:550}
 #check-select button:hover{color:var(--accent)}
@@ -918,6 +918,8 @@ body[data-view=checks] :is(.zoom,.grouping){display:none}
 .check-top h2,.check-section h2{margin:0;color:var(--ink-main);font-size:18px;font-weight:580}
 .check-top span{margin-left:auto}
 .check-host time{display:block;font-variant-numeric:tabular-nums;margin:6px 0 17px}
+.check-maintenance{border-top:1px solid var(--line);padding-top:12px;margin-top:16px;font-size:13px;color:var(--ink-main);font-variant-numeric:tabular-nums}
+.check-maintenance time{margin:4px 0 0}
 .check-totals{padding:15px 0;gap:12px;border-block:1px solid var(--line)}
 .check-totals>div{flex:1}
 .check-totals strong{font:500 28px/1.15 Georgia,serif;color:var(--ink-main)}
@@ -930,7 +932,7 @@ body[data-view=checks] :is(.zoom,.grouping){display:none}
 .check-section h2{font-size:16px;margin-bottom:13px}
 .check-item{width:100%;padding:16px 4px;border-top:1px solid var(--line);gap:14px;justify-content:flex-start;text-align:left;white-space:normal}
 .check-item small{min-width:92px}
-.check-item strong{font-weight:550;font-size:14px}
+.check-item strong{font-weight:550;font-size:14px;overflow-wrap:anywhere}
 .check-item span{margin-left:auto;color:var(--accent);font-size:12px}
 .check-item svg{width:15px;color:var(--muted)}
 .check-item:hover{color:var(--accent);background:var(--tint)}

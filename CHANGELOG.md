@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Wrap machine filters on narrow screens. Show recorded moves to `.trash` and verified counts for each selected workspace and their combined total.
+
 - Show a short work label at the start of each Today suggestion. Authors can specify it independently for proposed and committed actions.
 
 - Start a draft with a title, date and summary. Reviewed cards can include a separate Markdown body that opens on demand in the directory and detail dialog.
