@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Build the web index from reviewed project cards. Display activity and review dates, explicit links and next steps, and filter the pool by follow-up independently of completion.
+
 - Added a paginated task pool with searchable task metadata, tag intersections, list and card layouts, and navigation back to the reading pane.
 - Added three saved color themes and original day and night ginkgo illustrations.
 

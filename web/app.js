@@ -320,6 +320,7 @@
     const meta=el('div','meta');
     meta.append(el('time','',pretty(e.date)), '·',e.topic,pool.status(e));
     const thought=el('section','insight');
+    thought.hidden=!e.insight;
     const heading=el('h4');
     heading.append(icon('spark'),'我记住了');
     thought.append(heading,el('p','',e.insight));
@@ -334,7 +335,7 @@
       panel.close();detailId=null;useSurface('outline');directory.select(e.id);
     });
     jump.id='jump-directory';jump.append(icon('goto'));
-    body.append(meta,el('h3','',e.title),tags,pool.metadata(e),el('p','',e.summary),thought,jump,footer);
+    body.append(meta,el('h3','',e.title),tags,pool.metadata(e),el('p','',e.summary),thought,pool.dates(e),jump,footer);
     $('dismiss').focus({preventScroll:true});
   }
   function row(e){
@@ -344,7 +345,8 @@
     return b;
   }
   function searchText(e){
-    return [e.title,e.topic,e.project,e.status,e.goal,e.outcome,e.date,pretty(e.date).replaceAll(' ',''),e.summary,e.insight,...e.tags].join(' ').toLowerCase();
+    return [e.title,e.topic,e.project,e.task_type,e.status,e.goal,e.outcome,e.next,e.date,
+      pretty(e.date).replaceAll(' ',''),e.summary,e.insight,...e.tags].join(' ').toLowerCase();
   }
   function search(){
     dialog('search','搜索记忆','search');
@@ -695,15 +697,18 @@
       const tags=pool.tagList(e);
       meta.append(pool.status(e));
       const thought=el('section','insight');
+      thought.hidden=!e.insight;
       const head=el('h4');head.append(icon('spark'),'我记住了');
       thought.append(head,el('p','',e.insight));
-      $('article-body').replaceChildren(meta,el('h3','',e.title),tags,pool.metadata(e),el('p','summary',e.summary),thought);
+      $('article-body').replaceChildren(meta,el('h3','',e.title),tags,pool.metadata(e),el('p','summary',e.summary),thought,pool.dates(e));
       const nearby=$('nearby');
       nearby.replaceChildren();
+      const linked=(Array.isArray(e.related)?e.related:[])
+        .map(id=>index.tasks.get(id)?.event).filter(item=>item && item.id!==e.id);
       const others=entries.filter(item=>item.id!==e.id).reverse();
       const related=others.filter(item=>item.tags.some(t=>e.tags.includes(t)));
       const same=others.filter(item=>item.topic===e.topic);
-      const items=unique([...related,...same]).slice(0,3);
+      const items=unique([...linked,...related,...same]).slice(0,3);
       if(items.length){
         const title=el('h4');title.append(icon('branches'),'相关记忆');
         nearby.append(title);
@@ -1011,7 +1016,7 @@
       const raw=JSON.stringify(data);
       if(raw===lastJSON)return;
       if(!Array.isArray(data)||!data.length||data.some(e=>!e||!/^\d{4}-\d{2}-\d{2}$/.test(e.date)||
-          !Array.isArray(e.tags)||![e.id,e.title,e.topic,e.summary,e.insight,...e.tags].every(s=>typeof s==='string'&&s.trim()))||
+          typeof e.insight!=='string'||!Array.isArray(e.tags)||![e.id,e.title,e.topic,e.summary,...e.tags].every(s=>typeof s==='string'&&s.trim()))||
           unique(data.map(e=>e.id)).length!==data.length) throw Error();
       const initial=!entries.length;
       const wasLatest=initial||year===yearOf(entries.at(-1)) && until===month(entries.at(-1));

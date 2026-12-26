@@ -21,3 +21,10 @@ test('sorting preserves source records',()=>{
   assert.equal(filter({},'new')[0].date,'2026-02-05');
   assert.equal(JSON.stringify(sample),before);
 });
+
+test('optional follow-up flag can be combined with status and tags',()=>{
+  const items=sample.map((e,i)=>({...e,tags:['索引'],status:'已完成',follow_up:i===2}));
+  const filter={query:'',tags:['索引'],status:'已完成',follow_up:true};
+  const matches=TaskFilter.match(items,filter,'new',()=> '');
+  assert.deepEqual(matches.map(e=>e.id),['index-test']);
+});

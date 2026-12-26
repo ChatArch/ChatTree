@@ -4,6 +4,8 @@ ChatTree 默认以目录树展示工作记录。左侧逐级展开，右侧直�
 
 任务池可在列表和卡片间切换，按项目、目标和成果检索。点击标签可查找同类任务，也可以叠加月份、主题和状态。右上角的调色盘可切换青瓷、暖纸和墨夜。
 
+在各项目根目录维护一份 `card.md`。安装 `web/requirements.txt` 里的构建依赖后，用 `python3 web/index_cards.py /path/to/projects -o build/memories.json` 生成索引。只有带 `tree_id` 且完成复核的卡片会被收录。任务池中勾选「有后续」可找出待接续的记录。
+
 网页位于源码仓库的 `web/` 目录，读取经过整理的事件摘要。Python 包现有的 `chattree --tree` 显示命令行选项。
 
 <div class="grid cards" markdown>

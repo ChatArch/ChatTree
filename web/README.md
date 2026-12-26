@@ -29,6 +29,25 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory build/chattree-web
 
 Open <http://127.0.0.1:8080/>. Stop the preview with Ctrl+C.
 
+## Build from project cards
+
+Use one [card.md](card.example.md) in each project. Run the compiler on the machine holding the projects. The browser and the server need only the derived JSON and viewer assets. Keep the editable cards on the local machine.
+
+```sh
+python3 -m pip install -r web/requirements.txt
+python3 web/index_cards.py /path/to/projects -o build/chattree-web/memories.json
+```
+
+The compiler visits project folders up to three levels below the given root. It stops at an existing project, skips hidden folders, common build and source directories and symbolic links, and ignores cards without a top-level `tree_id`. This stable identifier preserves links across project moves. Existing task systems can retain their own `id`, `type` and `assets` metadata. Use `task_type` for the activity label, with a YAML block list for `tags` when interoperating with simple readers.
+
+- Include `tree_id`, `title`, `date`, `reviewed`, `category`, `tags`, `status` and `summary`. Use ISO dates. The optional `updated` date is the last substantive activity, independent of review time.
+- Status values are `completed`, `published`, `in_progress`, `pending_review`, `paused`, `blocked`, `closed` and `discarded`. A completed task can still have `follow_up: true`. Use the follow-up filter in the pool to find it.
+- Only the named Markdown sections `## 关键成果`, `## 认知` and `## 后续` contribute plain text to the page. A YAML-only card is also valid. Put other notes under separate headings. No raw Markdown or arbitrary YAML fields are sent. Keep all display text free of private credentials and internal paths.
+- The optional `related` list contains identifiers of other selected cards. The reader prioritizes these links. Duplicated identifiers and missing related cards stop the build before replacing the previous JSON.
+- Cards marked `retention: review` or `retention: trash` are skipped. The compiler never changes project files or moves a project.
+
+Rerun the compiler after edits. Review the result before deploying it under the same access controls. The viewer polls for a changed index on focus and every five minutes while visible.
+
 ## Event contract
 
 `memories.json` is a UTF-8 array. Each entry needs a stable unique string `id`, a local calendar `date` in YYYY-MM-DD format, a short `title`, a `topic`, a factual `summary`, an `insight` and an array of string `tags`. Optional string fields are `project` (short display name), `status` (at the time of the event), `goal` and `outcome`. Legacy records still render, with missing status shown as 未标注. Entries can share a day. Keep the number of topics small. See [the example](memories.example.json).
