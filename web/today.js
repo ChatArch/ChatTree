@@ -45,7 +45,7 @@ window.TodayCandidates = (() => {
       if(typeof record.candidate==='string'&&record.candidate.trim()){
         const note=labeled(record.candidate);
         if(!note.方向||!note.依据||!note.条件)continue;
-        const waiting=!/^(无|无需|已满足|可直接)/.test(note.条件);
+        const waiting=!/^(无[。.]?$|无需|已满足|可直接)/.test(note.条件);
         items.push({...common,key:record.id+'/candidate',kind:'optional',what:note.方向,
           reason:note.依据,prerequisite:note.条件,waiting});
       }
@@ -98,7 +98,7 @@ window.createTodayPanel=({$,el,button,icon,onOpenSource,beforeOpen})=>{
     card.dataset.kind=item.kind;
     const top=el('div','today-item-top');
     const kind=el('span','today-kind',item.kind==='committed'?'已承诺':'可选延伸');
-    if(item.waiting)kind.append(el('i','', '等待前提'));
+    if(item.waiting)kind.append(el('i','', '条件待确认'));
     const source=button('today-source',item.machine+' · '+item.sourceTitle,()=>onOpenSource(item.sourceId));
     source.setAttribute('aria-label','打开来源任务：'+item.sourceTitle+'，'+item.machine);
     top.append(kind,source);
@@ -109,8 +109,8 @@ window.createTodayPanel=({$,el,button,icon,onOpenSource,beforeOpen})=>{
       if(!value)return;
       const row=el('div');row.append(el('dt','',label),el('dd','',value));facts.append(row);
     };
-    if(item.progress!==item.reason)fact('现状',item.progress);
-    fact('验收',item.acceptance);
+
+
     if(item.prerequisite){
       fact('前提',item.prerequisite);
     }
@@ -138,11 +138,11 @@ window.createTodayPanel=({$,el,button,icon,onOpenSource,beforeOpen})=>{
     items=model.derive(records);
     list.replaceChildren(...items.map(candidate));
     empty.hidden=items.length>0;
-    const selected=count();
-    $('today-count').textContent=String(selected);
-    $('today-count').hidden=selected===0;
-    $('today-summary').textContent=selected?'已选 '+selected+' 项；刷新后清空':'尚未选择；只显示有依据的候选';
-    toggle.setAttribute('aria-label','今日候选，已选 '+selected+' 项');
+    const selected=items.filter(item=>decisions.get(item.key)?.selected).length;
+    $('today-count').textContent=String(count());
+    $('today-count').hidden=count()===0;
+    $('today-summary').textContent='当前范围 '+items.length+' 项 · 已选 '+selected+' 项，刷新后清空';
+    toggle.setAttribute('aria-label','今日候选，已选 '+count()+' 项');
   }
 
   toggle.onclick=()=>{

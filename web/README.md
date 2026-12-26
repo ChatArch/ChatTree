@@ -60,3 +60,17 @@ Rerun the compiler after edits. Review the result before deploying it under the 
 The task contract adds `acceptance` (always present, possibly `未标注`), optional `acceptance_note`, `candidate`, and `next_kind`. `next_kind` is present only when `next` came from a committed `下一步` or legacy `后续`. The optional `machine` is a short reviewed source label; the viewer uses `本机` when it is absent. These fields separate work stage, acceptance evidence, confirmed action and a merely possible extension without creating another file. Entries can share a day; keep the number of topics small. See the fictitious two-machine [JSON example](memories.example.json).
 
 Keep private data outside the repository. The browser requests only its own files and the adjacent JSON. It does not scan directories. Serve the viewer and its data under the same access controls, with the directory URL ending in a slash. Only use reviewed summaries. Do not expose source logs, credentials or paths. Replace the JSON atomically after each update. A visible tab checks every five minutes and on return to the tab. In a private host, a 401 or 403 sends the user back to the login page. On hosts without the personal portal, adapt the login destination in app.js.
+
+## Multiple workspaces
+
+Each machine owns its project directories. Export locally, review each projection, and copy only the approved JSON files into a private build directory. Never serve a checkout or an original log. To combine approved trees, keep one primary source for existing links and label each other source explicitly.
+
+```sh
+python3 web/compose_trees.py --primary Studio \
+  --tree Studio build/studio.json --tree Notebook build/notebook.json \
+  -o build/chattree-web/memories.json
+```
+
+The composer rejects ambiguous labels, duplicate IDs, broken references, unknown fields and output paths that would replace an input. A remote task and its links use the same source prefix. The selector filters the authorized records in the page. It is not an authorization mechanism. Keep the page, assets and JSON behind the same sign-in.
+
+Use the [update skill](../skills/chattree-update/SKILL.md) to maintain the current task card. Today's selections are page-local and reset on reload. They create no assignment, execution job or write request.

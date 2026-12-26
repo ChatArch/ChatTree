@@ -98,11 +98,11 @@
       b.append(el('i'),document.createTextNode(node.label));
       b.setAttribute('aria-expanded',active);
       b.setAttribute('aria-controls','events');
-      b.title=node.items.filter(e=>month(e)<=until).length+' 条记忆';
+      b.title=node.items.filter(e=>month(e)<=until).length+' 项任务';
       container.append(b);
       if(node.id===focus)b.focus({preventScroll:true});
     }
-    $('stats').replaceChildren(el('em','',live.length+' 条记忆'),el('i'),el('span','',unique(live.map(e=>e.date)).length+' 个日子'));
+    $('stats').replaceChildren(el('em','',live.length+' 项任务'),el('i'),el('span','',unique(live.map(e=>e.date)).length+' 个日子'));
     drawEvents(live);
     drawTrack();
   }
@@ -306,7 +306,7 @@
     if(i<0)return;
     const e=sequence[i];
     if(surface==='outline'){directory.select(id);return;}
-    dialog('detail','记忆片段','leaf');
+    dialog('detail','任务详情','leaf');
     detailId=currentId=id;
     if(surface==='map'){
       reveal();
@@ -349,7 +349,7 @@
       e.acceptance_note,e.next,e.candidate,e.date,pretty(e.date).replaceAll(' ',''),e.summary,...e.tags].join(' ').toLowerCase();
   }
   function search(){
-    dialog('search','搜索记忆','search');
+    dialog('search','搜索任务','search');
     const input=el('input');
     input.type='search'; input.placeholder='输入任务、主题、日期或关键词';
     input.setAttribute('aria-label',input.placeholder);
@@ -369,7 +369,7 @@
         }
       });
       more.click();
-      if(!filtered.length)results.append(el('p','','没有找到相关记忆，试试其他词。'));
+      if(!filtered.length)results.append(el('p','','没有找到相关任务，试试其他词。'));
     };
     input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();results.querySelector('button')?.click();}};
     body.append(input,results);
@@ -447,7 +447,7 @@
     const shown=[...controls.values()].filter(b=>b.classList.contains('task')).length;
     const large=index.branches.size+index.tasks.size>500;
     $('open-all').title=large?'在目录树中展开全部任务':'展开全部分支';
-    left.append(el('strong','',count+' 条记忆'), '当前展开 '+shown+' 条');
+    left.append(el('strong','',count+' 项任务'), '当前展开 '+shown+' 条');
     right.textContent=surface==='map'?'拖动画布平移 · 点击节点展开或收起':'方向键浏览 · 回车打开';
     state.replaceChildren(left,right);
     if(surface==='map'){
@@ -481,8 +481,8 @@
       });
       b.dataset.key=n.key;
       b.setAttribute('aria-expanded',open);
-      b.setAttribute('aria-label',n.name+'，'+n.count+' 条记忆');
-      b.title=(open?'收起':'展开')+' · '+n.count+' 条记忆';
+      b.setAttribute('aria-label',n.name+'，'+n.count+' 项任务');
+      b.title=(open?'收起':'展开')+' · '+n.count+' 项任务';
       if(n.depth===0)b.append(icon('logo'));
       const knob=el('span','knob');
       knob.append(icon(open?'minus':'plus'));
@@ -577,7 +577,7 @@
       }else{
         const open=keys().has(n.key);
         b.setAttribute('aria-expanded',open);
-        b.setAttribute('aria-label',n.name+'，'+n.count+' 条记忆');
+        b.setAttribute('aria-label',n.name+'，'+n.count+' 项任务');
         b.title=(open?'收起':'展开')+' '+n.name;
         const arrow=el('span','twisty');
         arrow.append(icon('right'));
@@ -633,7 +633,7 @@
       outline.style.setProperty('--row-height',height+'px');
       outline.replaceChildren();rendered.clear();
       $('no-match').hidden=!!rows.length;
-      $('matches').textContent=query?model().tasks.size+' / '+entries.length+' 条':entries.length+' 条记忆';
+      $('matches').textContent=query?model().tasks.size+' / '+entries.length+' 条':entries.length+' 项任务';
       viewport.scrollTop=oldTop;
       paint();
       if(saved)rendered.get(saved)?.focus({preventScroll:true});
@@ -709,7 +709,7 @@
       const same=others.filter(item=>item.topic===e.topic);
       const items=unique([...linked,...related,...same]).slice(0,3);
       if(items.length){
-        const title=el('h4');title.append(icon('branches'),'相关记忆');
+        const title=el('h4');title.append(icon('branches'),'相关任务');
         nearby.append(title);
         for(const item of items){
           const b=button('related','',()=>select(item.id));
@@ -798,6 +798,7 @@
   }
   function chooseMachine(value){
     if(value===activeMachine)return;
+    if(surface==='outline')directory.leave();
     activeMachine=value;
     entries=Candidates.scope(allEntries,activeMachine);
     stop();caches.clear();openSets.time=openSets.topic=null;index=null;mapScale=1;scene=null;
@@ -810,6 +811,7 @@
     updateMachineControls();
     setHash(null);
     render({resize:true});
+    if(surface==='outline')centerSelection();
     announce((activeMachine||'全部机器')+'，'+entries.length+' 项任务');
   }
   $('machine-select').onchange=()=>chooseMachine($('machine-select').value);
@@ -964,6 +966,9 @@
         read(choices[i+(e.key==='ArrowRight'?1:-1)]?.id);
       }
       return;
+    }
+    if(e.key==='Escape'&&surface==='outline'&&host.classList.contains('today-open')&&innerWidth<1280){
+      today.setOpen(false);$('today-toggle').focus();return;
     }
     if(e.key==='Escape'&&surface==='outline'&&host.classList.contains('reading'))directory.back();
     if(e.key==='Escape' && selected && surface==='tree'){selected=null;stop();render();}

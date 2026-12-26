@@ -808,3 +808,88 @@ body[data-view=map] #viewport{background-image:radial-gradient(circle,var(--hair
   .today-item-top{align-items:center}
   .today-kind{white-space:normal}
 }
+
+/* Independent columns keep long labels from pushing the toolbar over the tabs. */
+@media(min-width:681px) and (min-aspect-ratio:4/5){
+  header{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px}
+  header .switch{position:static;transform:none;justify-self:center}
+}
+@media(min-width:681px) and (min-aspect-ratio:4/5) and (max-width:950px){
+  header{gap:6px;padding-inline:16px}
+  .switch button{padding-inline:7px}
+  header .brand{gap:4px;font-size:20px}
+  .switch{gap:1px}
+  #search-open,#today-toggle,#theme-open{width:32px}
+}
+@media(max-width:410px){
+  header{padding-inline:12px}
+  .brand{gap:4px;font-size:19px}
+  .brand svg{width:23px}
+  .grouping button{padding-inline:8px}
+  .tools{gap:5px}
+}
+@media(max-width:358px){
+  .brand{font-size:17px;gap:2px}
+  .brand svg{width:20px}
+  .tools{gap:3px}
+  #search-open,#today-toggle,#theme-open{width:29px;height:31px}
+  .grouping button{padding-inline:6px}
+}
+@media(min-width:1280px){
+  body[data-view=outline] #workspace.today-open{--side:clamp(300px,24vw,375px);grid-template-columns:var(--side) minmax(0,1fr) clamp(320px,25vw,390px)}
+  .today-open .page{width:min(100% - 80px,760px)}
+  .today-open .reader-nav{padding-inline:30px}
+  .today-open #article-body h3{font-size:clamp(24px,2vw,32px);max-width:83%;line-height:1.42;letter-spacing:.01em}
+  .today-open #sprig{right:-5%;top:10px;width:31%;height:150px;opacity:.42}
+  .today-open .page{padding-top:38px}
+  .today-open .reader-meta{gap:7px}
+}
+#today-panel .today-item-top{flex-wrap:wrap;align-items:center;gap:6px 12px}
+#today-panel .today-source{max-width:100%;overflow:hidden;text-overflow:ellipsis;display:block;white-space:nowrap;text-align:left}
+#today-panel .today-item h3{font:600 15px/1.58 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;margin:9px 0 6px}
+#today-panel .today-item{padding:17px 0}
+#today-panel .today-kind{font-size:12px}
+#today-panel .today-kind i{font-style:normal;font-weight:400;color:var(--gold)}
+#today-panel .today-reason:before{content:none}
+#today-panel .today-facts:empty{display:none}
+#today-panel .today-facts>div{grid-template-columns:2.3em minmax(0,1fr)}
+#today-panel .today-facts dd{color:var(--muted)}
+#today-panel .today-pick{display:inline-flex;padding:0 10px;border-color:var(--line);gap:7px}
+#today-panel .today-pick:before{content:"";width:12px;height:12px;border:1.4px solid var(--accent);border-radius:4px}
+#today-panel .today-pick[aria-pressed=true]:before{content:"✓";font-size:11px;color:var(--accent);background:var(--surface);line-height:12px}
+#today-panel .today-notice{font-size:12px;margin-bottom:0}
+#today-panel .today-source:hover{text-decoration:underline}
+#today-panel .today-pick:not([aria-pressed=true]):hover{background:var(--tint)}
+#today-panel .today-item:has(.today-pick[aria-pressed=true]){border-bottom-color:var(--accent)}
+#reader .facts>div,#body .facts>div{grid-template-columns:5.2em 1fr}
+#reader .facts dd,#body .facts dd{overflow-wrap:anywhere}
+#reader .meta,#reader .reader-meta,#body .meta{flex-wrap:wrap}
+
+#reader .facts .check-detail, #body .facts .check-detail{display:block}
+.facts .check-detail+.check-detail{margin-top:5px}
+.facts .check-detail b{font-size:12px;color:var(--muted);font-weight:500;margin-right:.75em}
+#machine-summary{display:none}
+#today-panel .today-head span{display:none}
+#today-panel .today-kind{gap:9px}
+#today-panel .today-reason{font-size:13px}
+#today-panel .today-item-top{justify-content:flex-start;gap:6px 10px}
+#today-panel .today-source{max-width:100%;border-bottom:1px dotted var(--hair);padding-bottom:2px}
+#today-panel .today-intro{padding:11px 22px}
+#today-panel .today-source svg{width:12px;height:12px}
+#today-panel .today-facts>div+div{margin-top:5px}
+#today-list .today-item:last-child{border-bottom:0}
+@media(max-width:720px){
+  #today-panel .today-head span{display:none}
+  #today-panel .today-head h2{font-size:19px}
+  #today-panel .today-pick{min-height:38px}
+  .related .source-machine{display:none}
+  #today-panel .today-source{max-width:100%}
+}
+
+@media(min-width:971px) and (max-width:1279px) and (min-aspect-ratio:4/5){
+  #today-toggle{width:auto;padding:0 9px}
+  #today-toggle span{display:inline}
+}
+@media(max-width:720px){
+  #reader .facts>div,#body .facts>div{grid-template-columns:4.4em 1fr}
+}

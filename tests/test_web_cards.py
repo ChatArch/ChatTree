@@ -199,3 +199,12 @@ def test_repository_examples_are_valid_cards():
     detailed = parse_card((root / "web/card.acceptance.example.md").read_text(encoding="utf-8"))
     assert simple["acceptance"] == "已验收"
     assert detailed["status"] == "已交付" and "candidate" in detailed
+
+
+@pytest.mark.parametrize("empty_label", ["方向", "依据", "条件"])
+def test_empty_candidate_value_not_treated_as_evidence(empty_label):
+    header, idea = MODERN_CARD.split('## 候选')
+    broken = '\n'.join('- '+empty_label+'：' if s.startswith('- '+empty_label+'：') else s
+                       for s in idea.splitlines())
+    with pytest.raises(CardError, match='候选'):
+        parse_card(header+'## 候选'+broken)

@@ -120,11 +120,23 @@ window.createTaskPool=({$,el,button,icon,read,searchText,switchToPool})=>{
     const project=[e.project,e.task_type].filter(Boolean).join(' · ');
     const next=e.next_kind==='committed'?e.next:e.next_kind==='legacy'?e.next:'';
     const nextLabel=e.next_kind==='committed'?'下一步':'后续记录';
-    for(const [label,value] of [['来源机器',machineOf(e)],[e.project?'项目':'类型',project],
+    for(const [label,value] of [[e.project?'项目':'类型',project],
       ['进展',e.outcome],['验收',e.acceptance||'未标注'],['验收依据',e.acceptance_note],[nextLabel,next]]){
       if(!value)continue;
       const row=el('div');
       const dd=el('dd','',value);
+      if(label==='验收依据'){
+        const fields=window.TodayCandidates.labeled(value);
+        if(fields.条件){
+          dd.replaceChildren();
+          for(const key of ['条件','证据','不足']){
+            if(!fields[key])continue;
+            const line=el('span','check-detail');
+            line.append(el('b','',key),fields[key]);
+            dd.append(line);
+          }
+        }
+      }
       if(label==='验收'){
         dd.className='acceptance';
         dd.dataset.acceptance=value;

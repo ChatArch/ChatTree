@@ -74,7 +74,9 @@ def _slug(value):
 
 
 def _has_label(value, label):
-    return bool(re.search(rf"(?:^|\s){label}[：:]", value))
+    # Split before consuming spaces so the next field cannot serve as evidence.
+    fields = re.split(r"(?<!\S)(方向|依据|条件|不足|证据)[：:]", value)
+    return any(k == label and v.strip() for k, v in zip(fields[1::2], fields[2::2]))
 
 
 def _sections(body):
