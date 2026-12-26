@@ -12,9 +12,14 @@ from pathlib import Path
 import yaml
 
 STATUS = {
-    "completed": "已完成", "published": "已发布", "in_progress": "进行中",
+    "planned": "已计划", "in_progress": "进行中", "delivered": "已交付",
+    "completed": "已完成", "published": "已发布",
     "pending_review": "待验收", "paused": "已暂停", "blocked": "受阻",
     "closed": "已终止", "discarded": "已废弃",
+}
+ACCEPTANCE = {
+    "not_ready": "未到验收", "pending": "待验收", "accepted": "已验收",
+    "rejected": "未通过", "not_required": "无需验收",
 }
 SLUG = re.compile(r"[a-z0-9][a-z0-9_-]{0,79}")
 MARKER = re.compile(rb"(?m)^tree_id[ \t]*:")
@@ -68,6 +73,10 @@ def _slug(value):
     return value
 
 
+def _has_label(value, label):
+    return bool(re.search(rf"(?:^|\s){label}[：:]", value))
+
+
 def _sections(body):
     """Only read explicitly supported sections. Other notes stay local."""
     sections = {}
@@ -75,7 +84,7 @@ def _sections(body):
     for line in body.splitlines():
         if line.startswith("#"):
             active = None
-            match = re.fullmatch(r"##\s+(关键成果|认知|后续)\s*", line)
+            match = re.fullmatch(r"##\s+(关键成果|验收|下一步|候选|后续)\s*", line)
             if match:
                 active = match[1]
                 if active in sections:
@@ -125,9 +134,30 @@ def parse_card(text):
     status = _text(meta.get("status"), "status")
     if status not in STATUS:
         raise CardError("unknown status")
-    follow = meta.get("follow_up", bool(parts.get("后续")))
-    if not isinstance(follow, bool) or (not follow and parts.get("后续")):
-        raise CardError("inconsistent follow_up and 后续")
+    acceptance = meta.get("acceptance")
+    if acceptance is not None:
+        acceptance = _text(acceptance, "acceptance")
+        if acceptance not in ACCEPTANCE:
+            raise CardError("unknown acceptance")
+    if bool(acceptance) != bool(parts.get("验收")) and acceptance != "not_required":
+        raise CardError("acceptance and 验收 section must appear together")
+    if acceptance and acceptance != "not_required":
+        note = parts.get("验收", "")
+        if not _has_label(note, "条件") or not any(_has_label(note, label) for label in ("证据", "不足")):
+            raise CardError("验收 must include 条件 and 证据 or 不足")
+        if acceptance in {"accepted", "rejected"} and not _has_label(note, "证据"):
+            raise CardError("accepted or rejected 验收 must include 证据")
+        if acceptance == "not_ready" and not _has_label(note, "不足"):
+            raise CardError("not_ready 验收 must include 不足")
+    candidate = parts.get("候选", "")
+    if candidate and not all(_has_label(candidate, label) for label in ("方向", "依据", "条件")):
+        raise CardError("候选 must include 方向, 依据 and 条件")
+    if parts.get("下一步") and parts.get("后续"):
+        raise CardError("use 下一步 or legacy 后续, not both")
+    continuation = any(parts.get(name) for name in ("下一步", "候选", "后续"))
+    follow = meta.get("follow_up", continuation)
+    if not isinstance(follow, bool) or (not follow and continuation):
+        raise CardError("inconsistent follow_up and continuation sections")
     related = meta.get("related", [])
     if not isinstance(related, list):
         raise CardError("related must be a list of tree_id values")
@@ -138,16 +168,24 @@ def parse_card(text):
         topic=_text(meta.get("category"), "category", 40),
         summary=_text(meta.get("summary"), "summary", 400), tags=tags,
         status=STATUS[status], follow_up=follow, related=[_slug(v) for v in related],
-        insight=_text(parts["认知"], "认知", 400) if parts.get("认知") else "",
+        acceptance=ACCEPTANCE[acceptance] if acceptance else "未标注",
     )
     if len(set(event["related"])) != len(related) or event["id"] in related:
         raise CardError("self-reference or repeated related id")
     for name, limit in (("project", 40), ("task_type", 24), ("goal", 100)):
         if name in meta:
             event[name] = _text(meta[name], name, limit)
-    for section, name, limit in (("关键成果", "outcome", 240), ("后续", "next", 240)):
+    for section, name, limit in (("关键成果", "outcome", 240),
+                                 ("验收", "acceptance_note", 400),
+                                 ("候选", "candidate", 400)):
         if parts.get(section):
             event[name] = _text(parts[section], section, limit)
+    if parts.get("下一步"):
+        event["next"] = _text(parts["下一步"], "下一步", 240)
+        event["next_kind"] = "committed"
+    elif parts.get("后续"):
+        event["next"] = _text(parts["后续"], "后续", 240)
+        event["next_kind"] = "legacy"
     return event
 
 

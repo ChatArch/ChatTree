@@ -8,6 +8,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 30V15M16 25Q3 24 3 10Q16 11 16 25M16 20Q17 6 29 5Q31 17 16 20' stroke='%2381e4bc' fill='none' stroke-width='2'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./style.css">
   <script defer src="./tree.js"></script>
+  <script defer src="./today.js"></script>
   <script defer src="./pool.js"></script>
   <script defer src="./app.js"></script>
 </head>
@@ -75,6 +76,7 @@
         <button id="by-topic" aria-pressed="false"><svg><use href="#topic"/></svg>主题</button>
       </div>
       <button id="search-open" aria-label="搜索记忆" title="搜索记忆"><svg><use href="#search"/></svg><span>搜索记忆</span><kbd>⌘ K</kbd></button>
+      <button id="today-toggle" aria-label="今日候选，已选 0 项" title="打开今日候选" aria-expanded="false" aria-controls="today-panel"><svg><use href="#spark"/></svg><span>今日候选</span><b id="today-count" hidden>0</b></button>
       <button id="theme-open" aria-label="配色" title="切换配色" aria-expanded="false" aria-controls="themes"><svg><use href="#palette"/></svg></button>
       <div id="themes" hidden role="group" aria-label="界面配色">
         <button data-palette="mist"><i></i>青瓷<svg><use href="#ok"/></svg></button>
@@ -104,7 +106,7 @@
       <div id="pool-active"></div>
       <div class="pool-subbar">
         <strong id="pool-count" aria-live="polite"></strong>
-        <button id="pool-follow" aria-pressed="false" title="只看有后续的任务"><svg><use href="#ok"/></svg>有后续</button>
+        <button id="pool-follow" aria-pressed="false" title="包括已确认下一步、候选和待确认旧记录"><svg><use href="#ok"/></svg>后续记录</button>
         <label class="sort-by"><svg><use href="#updown"/></svg><select id="pool-sort" aria-label="排序"><option value="new">日期从新到旧</option><option value="old">日期从旧到新</option><option value="title">按标题排序</option></select></label>
         <div class="layouts" role="group" aria-label="任务池布局">
           <button id="pool-list" title="列表" aria-label="列表" aria-pressed="true"><svg><use href="#list"/></svg></button>
@@ -119,6 +121,11 @@
   <section id="workspace" hidden aria-label="层级浏览">
     <div id="directory-head">
       <div class="directory-name"><span>Playground</span><span id="matches" aria-live="polite"></span></div>
+      <div class="machine-picker">
+        <label for="machine-select">机器</label>
+        <select id="machine-select" aria-label="选择机器范围"></select>
+        <span id="machine-summary" aria-live="polite"></span>
+      </div>
       <div class="filter-wrap">
         <svg><use href="#search"/></svg><input id="filter-tree" type="search" placeholder="筛选目录、日期或任务" aria-label="筛选目录、日期或任务" autocomplete="off">
       </div>
@@ -154,6 +161,16 @@
         </div>
       </div>
     </article>
+    <aside id="today-panel" aria-label="今日候选">
+      <div class="today-head">
+        <div><span>仅在本页有效</span><h2>今日候选</h2></div>
+        <button id="today-close" aria-label="收起今日候选" title="收起今日候选"><svg><use href="#close"/></svg></button>
+      </div>
+      <p class="today-intro">从已复核记录中提取；选择只表示意向，不会派发或执行。</p>
+      <div id="today-list"></div>
+      <div id="today-empty" hidden>当前范围没有依据充分的候选。</div>
+      <div id="today-summary" aria-live="polite"></div>
+    </aside>
     <div id="statusbar"></div>
   </section>
   <section class="heading" aria-label="概览">

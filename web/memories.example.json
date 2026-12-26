@@ -2,43 +2,54 @@
   {
     "id": "first-note",
     "date": "2026-01-08",
+    "machine": "Studio",
     "title": "写下第一条笔记",
     "topic": "工作区",
-    "summary": "我把一条散落在草稿里的排版技巧写进了笔记。",
-    "insight": "记录问题发生的场景，下次更容易找到答案。",
+    "summary": "草稿中的排版技巧已整理为笔记，并保留原文。",
     "tags": [
       "笔记"
     ],
     "project": "Note",
     "status": "已完成",
+    "acceptance": "已验收",
     "goal": "记录一条可以复用的排版技巧。",
-    "outcome": "保留原文并整理成笔记。"
+    "outcome": "保留原文并整理成笔记。",
+    "acceptance_note": "条件：可以按原问题找到笔记。 证据：已使用原问题复查。",
+    "follow_up": true,
+    "next": "用另一份草稿复查同一套整理方法。",
+    "next_kind": "committed"
   },
   {
     "id": "reading-index",
     "date": "2026-02-05",
+    "machine": "Notebook",
     "title": "给读过的书编索引",
     "topic": "知识探索",
-    "summary": "我按问题给读过的几篇文章做了索引，并保存了各自的页码。",
-    "insight": "同一个问题能把不同的书连在一起。",
+    "summary": "阅读索引已经发布，常用问题可以定位到原文页码。",
     "tags": [
       "阅读",
       "索引"
     ],
     "project": "阅读笔记",
     "status": "已发布",
+    "acceptance": "已验收",
     "goal": "让文章可以按问题检索。",
-    "outcome": "完成索引，标注了原文页码。"
+    "outcome": "按问题整理索引，并标注原文页码。",
+    "acceptance_note": "条件：使用常用问题可以找到对应文章和页码。 证据：两个问题均已定位到预期原文。",
+    "follow_up": false
   },
   {
     "id": "index-test",
     "date": "2026-02-05",
+    "machine": "Notebook",
     "title": "用一个问题试查",
     "topic": "知识探索",
-    "summary": "我用两个同义词分别查找同一条笔记。",
-    "insight": "有时多记一个关键词，就能找回一篇文章。",
+    "summary": "两个同义词已用于查找同一条笔记，结果尚待复核。",
     "tags": [
       "检索"
-    ]
+    ],
+    "acceptance": "未标注",
+    "follow_up": true,
+    "candidate": "方向：扩充同义词。 依据：当前只试查两个词。 条件：先确认现有检索结果。"
   }
 ]

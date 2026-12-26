@@ -83,6 +83,7 @@ window.createTaskPool=({$,el,button,icon,read,searchText,switchToPool})=>{
   const tags=new Set();
   const inputIds=['topic','status','month','tag'];
   const follow=field('follow');
+  const machineOf=e=>window.TodayCandidates?.machineOf(e)||(e.machine||'本机');
   let page=0,records=[],results=[],layout=prefs.get('layout','list')==='cards'?'cards':'list';
   const facets=()=>({query:query.value,month:field('month').value,topic:field('topic').value,
                         status:field('status').value,follow_up:follow.getAttribute('aria-pressed')==='true',tags});
@@ -117,11 +118,18 @@ window.createTaskPool=({$,el,button,icon,read,searchText,switchToPool})=>{
   function metadata(e){
     const dl=el('dl','facts');
     const project=[e.project,e.task_type].filter(Boolean).join(' · ');
-    const followUp=e.follow_up===true?e.next||'有后续':e.follow_up===false?'无后续':'';
-    for(const [label,value] of [[e.project?'项目':'类型',project],['目标',e.goal],['成果',e.outcome],['后续',followUp]]){
+    const next=e.next_kind==='committed'?e.next:e.next_kind==='legacy'?e.next:'';
+    const nextLabel=e.next_kind==='committed'?'下一步':'后续记录';
+    for(const [label,value] of [['来源机器',machineOf(e)],[e.project?'项目':'类型',project],
+      ['进展',e.outcome],['验收',e.acceptance||'未标注'],['验收依据',e.acceptance_note],[nextLabel,next]]){
       if(!value)continue;
       const row=el('div');
-      row.append(el('dt','',label),el('dd','',value));
+      const dd=el('dd','',value);
+      if(label==='验收'){
+        dd.className='acceptance';
+        dd.dataset.acceptance=value;
+      }
+      row.append(el('dt','',label),dd);
       dl.append(row);
     }
     dl.hidden=!dl.childElementCount;
@@ -148,15 +156,16 @@ window.createTaskPool=({$,el,button,icon,read,searchText,switchToPool})=>{
     glyph.dataset.kind=topicIcons[e.topic]||'paper';
     glyph.append(icon(glyph.dataset.kind));
     const title=el('span','pool-heading');
-    const project=el('span','pool-project',e.project||e.topic);
+    const project=el('span','pool-project',machineOf(e)+' · '+(e.project||e.topic));
     const category=[e.project&&e.topic,e.task_type].filter(Boolean).join(' · ');
     if(category)project.append(el('span','pool-category',category));
     const stamp=el('time','pool-date',e.date.replaceAll('-','.'));
     stamp.dateTime=e.date;
     const heading=el('strong','',e.title);
-    if(e.follow_up===true)heading.append(el('span','follow-mark','有后续'));
-    title.append(heading,el('span','pool-summary',e.goal||e.summary));
-    if(e.follow_up===true)open.setAttribute('aria-label','打开 '+e.title+'，有后续');
+    const continuation=e.next_kind==='committed'?'有下一步':e.candidate?'有候选':e.next_kind==='legacy'?'待确认':'';
+    if(continuation)heading.append(el('span','follow-mark',continuation));
+    title.append(heading,el('span','pool-summary',e.summary));
+    if(continuation)open.setAttribute('aria-label','打开 '+e.title+'，'+continuation);
     const outcome=el('span','pool-outcome',e.outcome);
     if(!e.outcome)outcome.hidden=true;
     open.append(glyph,title,project,status(e),stamp,outcome);

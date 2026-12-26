@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Added an in-memory Today candidates panel with explicit committed, optional and waiting-precondition cues. Choosing “do today”, self or Agent records intent only and never writes or dispatches work.
+- Added reviewed machine scoping across the directory, pool, search, map and tree, with a legacy local-source fallback and clear source labels in aggregate views.
+- Expanded the single-card contract without adding another project file: work stage, acceptance evidence, committed next actions and optional candidates now compile separately. Legacy cards and `follow_up` remain readable, while `insight` and the old `认知` projection are retired.
+- Added concise and acceptance-focused card examples plus a reusable Chinese `chattree-update` skill for evidence-based milestone updates and non-executing suggestions.
+
 - Build the web index from reviewed project cards. Display activity and review dates, explicit links and next steps, and filter the pool by follow-up independently of completion.
 
 - Added a paginated task pool with searchable task metadata, tag intersections, list and card layouts, and navigation back to the reading pane.

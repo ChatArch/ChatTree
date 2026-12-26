@@ -2,6 +2,7 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const tree = window.MemoryTree;
+  const Candidates = window.TodayCandidates;
   const el = (tag, cls, text) => {
     const x = document.createElement(tag);
     if (cls) x.className = cls;
@@ -29,10 +30,13 @@
   const unique = a => [...new Set(a)];
   const pretty = date => date.slice(0,4)+' 年 '+Number(date.slice(5,7))+' 月 '+Number(date.slice(8))+' 日';
   const announce = msg => { $('announcement').textContent = msg; };
-  let entries = [], year, groups, months, layout, scene, selected, until;
+  let allEntries=[],entries=[],activeMachine='',machineTotal=0,year,groups,months,layout,scene,selected,until;
   let mode='time', expanded=true, timer=null, view={x:0,y:0,k:1};
   let detailId=null, panelType=null, refreshSeq=0, lastJSON=null;
   const panel=$('panel'), body=$('body'), events=$('events');
+  const machineOf=e=>Candidates.machineOf(e);
+  const showMachine=()=>!activeMachine&&machineTotal>1;
+  const taskLabel=e=>(showMachine()?machineOf(e)+' · ':'')+e.title;
   const branchOf = e => mode==='time'? month(e) : e.topic;
   const atYear = () => entries.filter(e=>yearOf(e)===year);
   function groupEvents() {
@@ -120,7 +124,7 @@
       badge.append(icon('leaf'),date.slice(5,7)+' 月 '+date.slice(8)+' 日');
       card.append(badge);
       for(const e of items.filter(e=>e.date===date)){
-        const b=button('',e.title,()=>read(e.id));
+        const b=button('',taskLabel(e),()=>read(e.id));
         b.dataset.id=e.id;
         b.append(icon('right'));
         card.append(b);
@@ -318,12 +322,7 @@
     if(surface==='map')centerSelection();
     if(surface==='pool')pool.focusPage(id);
     const meta=el('div','meta');
-    meta.append(el('time','',pretty(e.date)), '·',e.topic,pool.status(e));
-    const thought=el('section','insight');
-    thought.hidden=!e.insight;
-    const heading=el('h4');
-    heading.append(icon('spark'),'我记住了');
-    thought.append(heading,el('p','',e.insight));
+    meta.append(el('time','',pretty(e.date)), '·',e.topic,'·',machineOf(e),pool.status(e));
     const tags=pool.tagList(e);
     const footer=el('div','totals');
     const prev=button('','',()=>read(sequence[i-1].id));
@@ -335,18 +334,19 @@
       panel.close();detailId=null;useSurface('outline');directory.select(e.id);
     });
     jump.id='jump-directory';jump.append(icon('goto'));
-    body.append(meta,el('h3','',e.title),tags,pool.metadata(e),el('p','',e.summary),thought,pool.dates(e),jump,footer);
+    body.append(meta,el('h3','',e.title),tags,el('p','summary',e.summary),pool.metadata(e),pool.dates(e),jump,footer);
     $('dismiss').focus({preventScroll:true});
   }
   function row(e){
     const b=button('result','',()=>read(e.id));
-    b.append(el('time','',panelType==='search'?e.date:e.date.slice(5).replace('-',' / ')),el('span','',e.title),icon('right'));
+    b.append(el('time','',panelType==='search'?e.date:e.date.slice(5).replace('-',' / ')),
+      el('small','source-machine',machineOf(e)),el('span','',e.title),icon('right'));
     b.title=pretty(e.date)+' · '+e.topic;
     return b;
   }
   function searchText(e){
-    return [e.title,e.topic,e.project,e.task_type,e.status,e.goal,e.outcome,e.next,e.date,
-      pretty(e.date).replaceAll(' ',''),e.summary,e.insight,...e.tags].join(' ').toLowerCase();
+    return [machineOf(e),e.title,e.topic,e.project,e.task_type,e.status,e.acceptance,e.goal,e.outcome,
+      e.acceptance_note,e.next,e.candidate,e.date,pretty(e.date).replaceAll(' ',''),e.summary,...e.tags].join(' ').toLowerCase();
   }
   function search(){
     dialog('search','搜索记忆','search');
@@ -383,6 +383,7 @@
     if(panel.open){detailId=null;panel.close();}
     useSurface('pool');
   }});
+  let today;
   let surface='tree',currentId=null, index=null, mapScale=1;
   const openSets={time:null,topic:null};
   let controls=new Map(), currentMap=null;
@@ -405,6 +406,7 @@
     if(!entries.length)return;
     stop();
     if(surface==='outline'&&kind!=='outline')directory.leave();
+    if(kind!=='outline')today?.setOpen(false);
     surface=kind;
     $('open-all').title='展开全部分支';
     viewport.tabIndex=kind==='map'?0:-1;
@@ -436,7 +438,7 @@
 
   function panelHeader(){
     const path=$('pathline');
-    path.replaceChildren(el('strong','','PLAYGROUND'));
+    path.replaceChildren(el('strong','',activeMachine||'PLAYGROUND'));
     for(const n of Index.parents(current()))path.append(icon('right'),el('span','',n.name));
     path.title=current()?.name||'';
     const state=$('statusbar');
@@ -461,7 +463,7 @@
       b=button('task','',()=>read(n.event.id));
       b.dataset.id=n.event.id;
       b.setAttribute('aria-current',currentId===n.event.id?'true':'false');
-      b.append(icon('leaf'),el('span','label',n.name));
+      b.append(icon('leaf'),el('span','label',taskLabel(n.event)));
       b.append(icon('right'));
       b.title=n.event.date+' · '+n.name;
     }else{
@@ -571,6 +573,7 @@
         b.dataset.id=n.event.id;
         b.title=n.event.date+' · '+n.name;
         b.append(icon('paper'),el('span','label',n.name));
+        if(showMachine())b.append(el('small','source-machine',machineOf(n.event)));
       }else{
         const open=keys().has(n.key);
         b.setAttribute('aria-expanded',open);
@@ -684,7 +687,7 @@
       lastIndex=index;lastId=e.id;lastMode=mode;
       const i=entries.indexOf(e);
       const trail=$('trail');
-      trail.replaceChildren(icon('hierarchy'),el('span','','Playground'));
+      trail.replaceChildren(icon('hierarchy'),el('span','',machineOf(e)));
       for(const n of Index.parents(current()))trail.append(icon('right'),el('span','',n.name));
       $('ordinal').textContent=(i+1)+' / '+entries.length;
       $('older').disabled=i===0;
@@ -693,14 +696,10 @@
       $('newer').onclick=()=>select(entries[i+1].id);
       const meta=el('div','reader-meta');
       const when=el('time','',pretty(e.date));when.dateTime=e.date;
-      meta.append(icon('calendar'),when,el('i'),el('span','',e.topic));
+      meta.append(icon('calendar'),when,el('i'),el('span','',e.topic),el('i'),el('span','source-machine',machineOf(e)));
       const tags=pool.tagList(e);
       meta.append(pool.status(e));
-      const thought=el('section','insight');
-      thought.hidden=!e.insight;
-      const head=el('h4');head.append(icon('spark'),'我记住了');
-      thought.append(head,el('p','',e.insight));
-      $('article-body').replaceChildren(meta,el('h3','',e.title),tags,pool.metadata(e),el('p','summary',e.summary),thought,pool.dates(e));
+      $('article-body').replaceChildren(meta,el('h3','',e.title),tags,el('p','summary',e.summary),pool.metadata(e),pool.dates(e));
       const nearby=$('nearby');
       nearby.replaceChildren();
       const linked=(Array.isArray(e.related)?e.related:[])
@@ -714,7 +713,8 @@
         nearby.append(title);
         for(const item of items){
           const b=button('related','',()=>select(item.id));
-          b.append(icon('paper'),el('span','',item.title),el('time','',item.date.replaceAll('-','.')),icon('right'));
+          b.append(icon('paper'),el('span','',item.title),el('small','source-machine',machineOf(item)),
+            el('time','',item.date.replaceAll('-','.')),icon('right'));
           nearby.append(b);
         }
       }
@@ -787,6 +787,40 @@
     $('reader-back').onclick=back;
     return {render,select,back,leave,locate,all};
   })();
+  function updateMachineControls(){
+    const select=$('machine-select'),choices=Candidates.machines(allEntries);
+    machineTotal=choices.length;
+    select.replaceChildren(new Option('全部机器（'+allEntries.length+'）',''));
+    for(const [name,count] of choices)select.add(new Option(name+'（'+count+'）',name));
+    if(activeMachine&&!choices.some(([name])=>name===activeMachine))activeMachine='';
+    select.value=activeMachine;
+    $('machine-summary').textContent=activeMachine?entries.length+' 项任务':choices.length+' 台 · '+entries.length+' 项任务';
+  }
+  function chooseMachine(value){
+    if(value===activeMachine)return;
+    activeMachine=value;
+    entries=Candidates.scope(allEntries,activeMachine);
+    stop();caches.clear();openSets.time=openSets.topic=null;index=null;mapScale=1;scene=null;
+    const currentEvent=entries.find(event=>event.id===currentId)||entries.at(-1);
+    currentId=currentEvent.id;
+    year=yearOf(currentEvent);groupEvents();until=months.at(-1);
+    selected=branchOf(currentEvent);expanded=true;
+    if(detailId&&!entries.some(event=>event.id===detailId))panel.close();
+    today.update(entries,allEntries);
+    updateMachineControls();
+    setHash(null);
+    render({resize:true});
+    announce((activeMachine||'全部机器')+'，'+entries.length+' 项任务');
+  }
+  $('machine-select').onchange=()=>chooseMachine($('machine-select').value);
+  today=window.createTodayPanel({$,el,button,icon,
+    beforeOpen:()=>{if(surface!=='outline')useSurface('outline');},
+    onOpenSource:id=>{
+      if(surface!=='outline')useSurface('outline');
+      if(matchMedia('(max-width:1279px)').matches)today.setOpen(false);
+      directory.select(id);
+    }
+  });
   function drawDiagram(){
     const narrow=viewport.clientWidth<700;
     const config=narrow?
@@ -998,7 +1032,7 @@
     refreshSeq++;
     stop();
     document.body.hidden=true;
-    entries=[];groups=[];layout=[];lastJSON=null;
+    allEntries=[];entries=[];groups=[];layout=[];lastJSON=null;
     location.replace('/login?next=/chattree/');
   }
   async function load(){
@@ -1016,15 +1050,21 @@
       const raw=JSON.stringify(data);
       if(raw===lastJSON)return;
       if(!Array.isArray(data)||!data.length||data.some(e=>!e||!/^\d{4}-\d{2}-\d{2}$/.test(e.date)||
-          typeof e.insight!=='string'||!Array.isArray(e.tags)||![e.id,e.title,e.topic,e.summary,...e.tags].every(s=>typeof s==='string'&&s.trim()))||
+          !Array.isArray(e.tags)||![e.id,e.title,e.topic,e.summary,...e.tags].every(s=>typeof s==='string'&&s.trim())||
+          (e.machine!==undefined&&(typeof e.machine!=='string'||!e.machine.trim())))||
           unique(data.map(e=>e.id)).length!==data.length) throw Error();
-      const initial=!entries.length;
+      const initial=!allEntries.length;
       const wasLatest=initial||year===yearOf(entries.at(-1)) && until===month(entries.at(-1));
       stop();
       caches.clear();
-      entries=data.slice().sort((a,b)=>a.date.localeCompare(b.date));
+      allEntries=data.slice().sort((a,b)=>a.date.localeCompare(b.date)||a.id.localeCompare(b.id));
+      const available=new Set(Candidates.machines(allEntries).map(([name])=>name));
+      if(activeMachine&&!available.has(activeMachine))activeMachine='';
+      entries=Candidates.scope(allEntries,activeMachine);
       lastJSON=raw;
       $('loading').hidden=true;
+      updateMachineControls();
+      today.update(entries,allEntries);
       if(wasLatest||!atYear().length)year=yearOf(entries.at(-1));
       groupEvents();
       if(wasLatest||!months.includes(until))until=months.at(-1);
