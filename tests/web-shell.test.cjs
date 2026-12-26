@@ -9,7 +9,7 @@ const app=fs.readFileSync(path.join(root,'web/app.js'),'utf8');
 const today=fs.readFileSync(path.join(root,'web/today.js'),'utf8');
 
 test('the shell loads local classic scripts in dependency order',()=>{
-  const order=['./tree.js','./today.js','./pool.js','./app.js'].map(source=>html.indexOf(`src="${source}"`));
+  const order=['./tree.js','./today.js','./pool.js','./checks.js','./markdown.js','./app.js'].map(source=>html.indexOf(`src="${source}"`));
   assert.ok(order.every(index=>index>=0));
   assert.deepEqual(order,order.slice().sort((a,b)=>a-b));
   assert.doesNotMatch(html,/<script(?![^>]*\bsrc=)[^>]*>/i);

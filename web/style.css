@@ -976,3 +976,31 @@ body[data-view=checks] :is(.zoom,.grouping){display:none}
   .plan span:last-child{text-align:right;font-size:12px}
   .plan small{font-size:11px}
 }
+
+/* Reviewed card notes share the same reading column in the directory and dialog. */
+.card-body{margin:20px 0;color:var(--text)}
+.card-body summary{display:flex;align-items:center;gap:9px;list-style:none;cursor:pointer;min-height:44px;padding:0 14px;border-radius:9px;background:var(--tint);color:var(--accent);font-size:14px;font-weight:550}
+.card-body summary::-webkit-details-marker{display:none}
+.card-body summary:hover{background:var(--select)}
+.card-body summary svg{width:17px}
+.card-body summary svg:last-child{margin-left:auto}
+.card-body[open] summary svg:last-child{transform:rotate(180deg)}
+.markdown{font-size:15px;line-height:1.85;overflow-wrap:anywhere;padding:18px 0;border-bottom:1px solid var(--line)}
+:is(#reader,#body) .markdown p,.markdown>*{font:inherit;letter-spacing:normal;margin:0}
+:is(#reader,#body) .markdown *+p,.markdown>*+*{margin-top:12px}
+.markdown :is(h4,h5,h6){color:var(--ink-main);font-weight:600;line-height:1.55}
+.markdown h4{font-size:17px}
+.markdown *+h4{margin-top:24px}
+.markdown :is(ul,ol){padding-left:1.55em}
+.markdown li+li{margin-top:4px}
+.markdown li::marker,.markdown a{color:var(--accent)}
+.markdown a{text-underline-offset:.2em}
+.markdown blockquote{padding:5px 14px;border-left:3px solid var(--hair);color:var(--muted)}
+.markdown :is(p,blockquote){white-space:pre-line}
+.markdown code{font:13px/1.7 ui-monospace,monospace;background:var(--sidebar);padding:2px 5px;border-radius:4px}
+.markdown pre,.markdown-table{overflow:auto;max-width:100%;scrollbar-width:thin}
+.markdown pre{padding:12px 15px;background:var(--sidebar);border-radius:8px;tab-size:4;white-space:pre}
+.markdown pre code{padding:0}
+.markdown table{width:100%;border-collapse:collapse;text-align:left;font-size:14px;line-height:1.65}
+.markdown :is(td,th){min-width:6em;padding:8px 12px;vertical-align:top;border:1px solid var(--line)}
+.markdown th{background:var(--sidebar);font-weight:550}

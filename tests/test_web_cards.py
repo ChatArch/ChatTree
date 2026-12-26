@@ -208,3 +208,36 @@ def test_empty_candidate_value_not_treated_as_evidence(empty_label):
                        for s in idea.splitlines())
     with pytest.raises(CardError, match='候选'):
         parse_card(header+'## 候选'+broken)
+
+
+def test_minimal_draft_and_reviewed_card():
+    draft = (Path(__file__).resolve().parents[1] / "web/card.minimal.example.md").read_text()
+    assert parse_card(draft) is None
+    card = draft.replace("---\n", "---\ntree_id: small\n", 1)
+    with pytest.raises(CardError, match="reviewed"):
+        parse_card(card)
+    reviewed = card.replace("tree_id: small", "tree_id: small\nreviewed: 2026-12-22")
+    event = parse_card(reviewed)
+    assert event["tags"] == [] and event["topic"] == "未分类"
+    assert event["status"] == event["acceptance"] == "未标注"
+    assert not event["follow_up"] and "body" not in event
+    assert "body" not in parse_card(reviewed + "\n## 正文\n  \n")
+    with pytest.raises(CardError):
+        parse_card(reviewed.replace("tree_id:", "tags: invalid\ntree_id:"))
+
+
+def test_reviewed_body_boundaries():
+    markdown = "### 复核\n\n1. 检查\n2. 确认\n\n```md\n## 验收\n```\n\n> 按章节复核"
+    notes = "\n~~~\n## 正文\nprivate\n~~~\n## 正文\n\n" + markdown
+    for end in ("## 备注", "  ## 本地备注", "# 其他", "## 认知"):
+        event = parse_card(CARD + notes + "\n\n" + end + "\nprivate\n")
+        assert event["body"] == markdown
+        assert "private" not in str(event)
+    example = (Path(__file__).resolve().parents[1] / "web/card.example.md").read_text()
+    assert parse_card(example)["body"].startswith("### ")
+
+
+@pytest.mark.parametrize("notes", ["```\n## 本地备注", "x" * 16001, "a\x00b", "text\n## 正文"])
+def test_invalid_body(notes):
+    with pytest.raises(CardError, match="正文"):
+        parse_card(CARD + "\n## 正文\n" + notes)

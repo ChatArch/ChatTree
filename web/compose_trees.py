@@ -13,7 +13,7 @@ LABEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,31}")
 KEY = re.compile(r"[a-z0-9][a-z0-9_-]{0,79}")
 TEXT = {"id", "title", "summary", "status", "date", "updated", "reviewed", "topic",
         "task_type", "goal", "project", "outcome", "acceptance", "acceptance_note",
-        "candidate", "next", "next_kind"}
+        "candidate", "next", "next_kind", "body"}
 FIELDS = TEXT | {"tags", "related", "follow_up"}
 
 
@@ -45,7 +45,10 @@ def compose(sources, primary):
             for k in ("related", "tags"):
                 if not isinstance(row.get(k, []), list) or not all(isinstance(s, str) for s in row.get(k, [])):
                     raise ValueError(f"Invalid {k}")
-            if not row.get("tags") or type(row.get("follow_up", False)) is not bool:
+            if "body" in row and (not row["body"].strip() or len(row["body"]) > 16000
+                                  or not row["body"].replace("\n", "").replace("\t", "").isprintable()):
+                raise ValueError("Invalid body")
+            if "tags" not in row or type(row.get("follow_up", False)) is not bool:
                 raise ValueError("Invalid tags or follow-up")
         ids = {row["id"] for row in rows}
         for row in rows:

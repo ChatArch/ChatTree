@@ -113,6 +113,7 @@ window.createTaskPool=({$,el,button,icon,read,searchText,switchToPool})=>{
       if(inside)b.setAttribute('aria-pressed',tags.has(t));
       holder.append(b);
     }
+    holder.hidden=!e.tags.length;
     return holder;
   }
   function metadata(e){
@@ -121,7 +122,7 @@ window.createTaskPool=({$,el,button,icon,read,searchText,switchToPool})=>{
     const next=e.next_kind==='committed'?e.next:e.next_kind==='legacy'?e.next:'';
     const nextLabel=e.next_kind==='committed'?'下一步':'后续记录';
     for(const [label,value] of [[e.project?'项目':'类型',project],
-      ['进展',e.outcome],['验收',e.acceptance||'未标注'],['验收依据',e.acceptance_note],[nextLabel,next]]){
+      ['目标',e.goal],['进展',e.outcome],['验收',e.acceptance!=='未标注'&&e.acceptance],['验收依据',e.acceptance_note],[nextLabel,next]]){
       if(!value)continue;
       const row=el('div');
       const dd=el('dd','',value);

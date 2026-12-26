@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Start a draft with a title, date and summary. Reviewed cards can include a separate Markdown body that opens on demand in the directory and detail dialog.
+
 - Add a read-only, per-machine workspace inspection and a private viewer for current check results and schedule snapshots.
 
 - Added an in-memory Today candidates panel with explicit committed, optional and waiting-precondition cues. Choosing “do today”, self or Agent records intent only and never writes or dispatches work.

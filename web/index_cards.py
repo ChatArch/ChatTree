@@ -80,21 +80,38 @@ def _has_label(value, label):
 
 
 def _sections(body):
-    """Only read explicitly supported sections. Other notes stay local."""
+    """Export plain preview fields and only the explicitly designated Markdown."""
     sections = {}
-    active = None
+    active = fence = None
     for line in body.splitlines():
-        if line.startswith("#"):
+        if fence:
+            if active == "正文":
+                sections[active].append(line)
+            if re.fullmatch(r" {0,3}" + fence[0] + "{" + str(len(fence)) + r",}[ \t]*", line):
+                fence = None
+            continue
+        start = re.match(r" {0,3}(`{3,}|~{3,})", line)
+        if start:
+            fence = start[1]
+            if active != "正文":
+                active = None
+                continue
+        if re.match(r"^\s*#", line) and not (active == "正文" and line.lstrip().startswith("###")):
             active = None
-            match = re.fullmatch(r"##\s+(关键成果|验收|下一步|候选|后续)\s*", line)
+            match = re.fullmatch(r"##[ \t]+(关键成果|验收|下一步|候选|后续|正文)[ \t]*", line)
             if match:
                 active = match[1]
                 if active in sections:
                     raise CardError(f"duplicate {active} section")
                 sections[active] = []
+        elif active == "正文":
+            sections[active].append(line)
         elif active and line.strip():
             sections[active].append(re.sub(r"^[-*+]\s+", "", line.strip()))
-    return {k: " ".join(lines) for k, lines in sections.items()}
+    if fence and active == "正文":
+        raise CardError("unclosed code fence in 正文")
+    return {k: "\n".join(lines).strip("\n") if k == "正文" else " ".join(lines)
+            for k, lines in sections.items()}
 
 
 def parse_card(text):
@@ -127,14 +144,14 @@ def parse_card(text):
     reviewed = _day(meta.get("reviewed"), "reviewed")
     if not started <= updated <= reviewed:
         raise CardError("check date, updated and reviewed order")
-    tags = meta.get("tags")
-    if not isinstance(tags, list) or not tags:
-        raise CardError("tags must be a non-empty YAML list")
+    tags = meta.get("tags", [])
+    if not isinstance(tags, list):
+        raise CardError("tags must be a YAML list")
     tags = [_text(t, "tag", 32) for t in tags]
     if len({t.casefold() for t in tags}) != len(tags):
         raise CardError("duplicate tag")
-    status = _text(meta.get("status"), "status")
-    if status not in STATUS:
+    status = _text(meta["status"], "status") if "status" in meta else None
+    if status is not None and status not in STATUS:
         raise CardError("unknown status")
     acceptance = meta.get("acceptance")
     if acceptance is not None:
@@ -163,13 +180,13 @@ def parse_card(text):
     related = meta.get("related", [])
     if not isinstance(related, list):
         raise CardError("related must be a list of tree_id values")
-    # No project path, internal ID, repo, links, raw HTML, or arbitrary YAML is passed through.
+    # Project assets, logs, private sections and arbitrary YAML stay on the source machine.
     event = dict(
         id=_slug(meta.get("tree_id")), date=started, updated=updated, reviewed=reviewed,
         title=_text(meta.get("title"), "title", 120),
-        topic=_text(meta.get("category"), "category", 40),
+        topic=_text(meta.get("category", "未分类"), "category", 40),
         summary=_text(meta.get("summary"), "summary", 400), tags=tags,
-        status=STATUS[status], follow_up=follow, related=[_slug(v) for v in related],
+        status=STATUS.get(status, "未标注"), follow_up=follow, related=[_slug(v) for v in related],
         acceptance=ACCEPTANCE[acceptance] if acceptance else "未标注",
     )
     if len(set(event["related"])) != len(related) or event["id"] in related:
@@ -188,6 +205,11 @@ def parse_card(text):
     elif parts.get("后续"):
         event["next"] = _text(parts["后续"], "后续", 240)
         event["next_kind"] = "legacy"
+    body = parts.get("正文", "")
+    if body.strip():
+        if len(body) > 16000 or not body.replace("\n", "").replace("\t", "").isprintable():
+            raise CardError("invalid 正文 or more than 16000 characters")
+        event["body"] = body
     return event
 
 

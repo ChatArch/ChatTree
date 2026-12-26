@@ -24,7 +24,7 @@ From the repository root, put only the viewer and its example into a new staging
 
 ```sh
 mkdir -p build/chattree-web
-cp web/index.html web/style.css web/app.js web/pool.js web/today.js web/tree.js web/ginkgo*.webp build/chattree-web/
+cp web/index.html web/style.css web/app.js web/markdown.js web/checks.js web/pool.js web/today.js web/tree.js web/ginkgo*.webp build/chattree-web/
 cp web/memories.example.json build/chattree-web/memories.json
 python3 -m http.server 8080 --bind 127.0.0.1 --directory build/chattree-web
 ```
@@ -33,7 +33,7 @@ Open <http://127.0.0.1:8080/>. Stop the preview with Ctrl+C.
 
 ## Build from project cards
 
-Use one concise `card.md` in each project. Start with the [simple example](card.example.md), or use the [delivery and candidate example](card.acceptance.example.md) when acceptance evidence or a possible extension matters. The card is an index of facts already held in the PRD, progress record and deliverables, not a duplicate process log. Run the compiler on the machine holding the projects. The browser and the server need only the derived JSON and viewer assets. Keep the editable cards on the local machine.
+Use one concise `card.md` in each project. Start with a [three-field draft](card.minimal.example.md), an [example with expandable notes](card.example.md), or the [delivery and candidate example](card.acceptance.example.md) when acceptance evidence or a possible extension matters. The card is an index of facts already held in the PRD, progress record and deliverables, not a duplicate process log. Run the compiler on the machine holding the projects. The browser and the server need only the derived JSON and viewer assets. Keep the editable cards on the local machine.
 
 ```sh
 python3 -m pip install -r web/requirements.txt
@@ -42,12 +42,13 @@ python3 web/index_cards.py /path/to/projects -o build/chattree-web/memories.json
 
 The compiler visits project folders up to three levels below the given root. It stops at an existing project, skips hidden folders, common build and source directories and symbolic links, and ignores cards without a top-level `tree_id`. This stable identifier preserves links across project moves. Existing task systems can retain their own `id`, `type` and `assets` metadata. Use `task_type` for the activity label, with a YAML block list for `tags` when interoperating with simple readers.
 
-- Include `tree_id`, `title`, `date`, `reviewed`, `category`, `tags`, `status` and `summary`. Use ISO dates. `date` is the task's original record date. The optional `updated` is the last substantive activity and defaults to `date`; `reviewed` is the editorial review date, not acceptance.
+- Write `title`, `date` and `summary`. Add `tree_id` and `reviewed` only after checking the entire display projection. Missing `category`, `tags` and `status` default to `未分类`, an empty list and `未标注`. Use ISO dates. `date` is the task's original record date. The optional `updated` is the last substantive activity and defaults to `date`; `reviewed` is the editorial review date, not acceptance.
 - Work status values are `planned`, `in_progress`, `blocked`, `paused`, `delivered`, `completed`, `closed` and `discarded`. `published` and `pending_review` remain valid for old cards. No work status, including delivered, completed or published, implies acceptance.
 - Use a separate `acceptance`: `not_ready`, `pending`, `accepted`, `rejected` or `not_required`. Old cards may omit it and compile to `未标注`; unknown acceptance is never promoted to accepted. Except for `not_required`, an explicit acceptance value requires `## 验收`.
 - Only `## 关键成果`, `## 验收`, `## 下一步`, `## 候选` and the legacy `## 后续` contribute plain text. Keep results under `关键成果`; `验收` must label `条件` and at least one of `证据` or `不足` (`accepted`/`rejected` require evidence, `not_ready` requires a gap); reserve `下一步` for confirmed work; `候选` must label its `方向`, `依据` and `条件`. `认知` is no longer read or exported.
 - `follow_up` is a compatibility discovery flag. It is derived when omitted, but `follow_up: true` does not mean that work was committed. A new `下一步` exports `next_kind: committed`; old `后续` exports `next_kind: legacy`; a `候选` remains a proposal and must not be started without confirmation.
-- A YAML-only legacy card is valid. Put other local notes under separate headings. No raw Markdown or arbitrary YAML fields are sent. Keep all display text free of credentials and internal paths.
+- A YAML-only card is valid. When a summary needs more context, put up to 16,000 characters of Markdown under `## 正文`. The compiler exports this section as optional `body`, preserving paragraphs, subheadings (`###` or deeper), lists, quotes, code, simple tables and HTTPS links. A new level-one or level-two heading outside a code fence ends it. Keep local notes under a separate `## 本地备注` heading. Review the Markdown, including any URLs, before sharing. Do not put credentials, internal paths, private comments or logs in a display section.
+- The reader and the detail dialog show a collapsed disclosure only when there is a body. Edit the card at its source. The read-only viewer never saves changes.
 - The optional `related` list contains identifiers of other selected cards. The reader prioritizes these links. Duplicated identifiers and missing related cards stop the build before replacing the previous JSON.
 - Cards marked `retention: review` or `retention: trash` are skipped. The compiler never changes project files or moves a project.
 

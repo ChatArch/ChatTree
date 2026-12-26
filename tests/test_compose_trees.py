@@ -33,3 +33,14 @@ def test_refuse_out_of_scope_and_ambiguous_input():
     rows[0]['path'] = 'non-display-field'
     with pytest.raises(ValueError):
         compose({'Studio':json.dumps(rows)}, 'Studio')
+
+
+def test_empty_tags_and_markdown():
+    rows = demo()
+    rows[1].update(tags=[], body="### Note\n\n- One")
+    projected = compose({"Studio": json.dumps(rows)}, "Studio")
+    assert projected[1]["tags"] == [] and projected[1]["body"] == rows[1]["body"]
+    for bad in (["arbitrary"], " ", "x" * 16001):
+        rows[1]["body"] = bad
+        with pytest.raises(ValueError):
+            compose({"Studio": json.dumps(rows)}, "Studio")

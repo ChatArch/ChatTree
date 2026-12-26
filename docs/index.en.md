@@ -6,7 +6,7 @@ ChatTree opens reviewed workspace records in a virtualized directory tree with a
 
 The task pool displays a project, status, goal and outcome for each task. Search or combine tag, month, topic and status filters. Use the palette button to change the reading colors and illustrated backdrop.
 
-Keep one concise `card.md` per project. Work stage and acceptance are separate; a confirmed next step is distinct from an optional candidate, and legacy `follow_up: true` does not establish a commitment. Run `python3 web/index_cards.py /path/to/projects -o build/memories.json` to index reviewed cards. Install the build dependency from `web/requirements.txt`.
+Start a project `card.md` with `title`, `date` and `summary`. Add optional progress, acceptance evidence and a confirmed next action or a proposal as needed. Put longer notes under `## 正文`. The viewer opens this Markdown on demand and is read-only. Check all display text before adding a stable `tree_id` and a `reviewed` date. Install the build dependency from `web/requirements.txt` and run `python3 web/index_cards.py /path/to/projects -o build/memories.json`.
 
 The standalone web viewer in the repository’s `web/` folder reads a curated event file. The Python package’s existing `chattree --tree` option lists its CLI commands.
 
