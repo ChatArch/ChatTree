@@ -267,7 +267,26 @@ window.MemoryTree = (() => {
       else point(c,ax,ay,rnd()*1.4,'#ebf2a984');
     }
   }
-  return {mobile,scene,sky,layout,paint};
+  function sprig(seed) {
+    const c=surface('sprig',265,150);
+    const rnd=random(189+seed);
+    const path=[[273,121],[227,90],[202,87],[164,62],[112,66],[51,41]];
+    c.globalAlpha=.85;
+    limb(c,path,5,.4,'#44796d');
+    for(let i=1;i<path.length;i++){
+      const [x,y]=path[i];
+      const ink=i%3===0?'#b9cd8f':'#72d6b1';
+      const tip=[x-24,y-(i%2?1:-1)*(18+rnd()*13)];
+      limb(c,[[x,y],[x-17,y],tip],2,.3,ink);
+      crown(c,...tip,.23+rnd()*.14,ink,seed+i*56,3);
+    }
+    for(let i=0;i<23;i++){
+      const x=rnd()*240,y=rnd()*137;
+      if(i%4===0)sparkle(c,x,y,1+rnd(),'#ffe4b4');
+      else point(c,x,y,rnd()*1.2,'#baf0d7');
+    }
+  }
+  return {mobile,scene,sky,layout,paint,sprig};
 })();
 
 // Build a single, stable hierarchy for the outline and the diagram.
@@ -288,7 +307,7 @@ window.MemoryIndex = (() => {
         let node=branches.get(key);
         if(!node){
           const ink=depth===0?'#94e9c7':depth===1?colors[children.length%colors.length]:parent.ink;
-          node={key,parent,depth,children:[],name:names[depth],count:0,ink};
+          node={key,parent,depth,children:[],name:names[depth],count:0,ink,position:children.length+1};
           children.push(node);
           branches.set(key,node);
         }
@@ -296,7 +315,7 @@ window.MemoryIndex = (() => {
         children=node.children;
         parent=node;
       }
-      const leaf={key:'leaf/'+event.id,parent,depth:3,name:event.title,ink:parent.ink,event};
+      const leaf={key:'leaf/'+event.id,parent,depth:3,name:event.title,ink:parent.ink,event,position:children.length+1};
       tasks.set(event.id,leaf);
       children.push(leaf);
     }
@@ -336,5 +355,12 @@ window.MemoryIndex = (() => {
     index.roots.forEach(visit);
     return {rows,width:rows.reduce((w,p)=>Math.max(w,p.x+p.width),0),height:next};
   }
-  return {build,parents,walk,arrange};
+  function windowRange(size,rowHeight,scrollTop,viewportHeight){
+    const top=Math.max(0,Math.min(scrollTop,size*rowHeight-viewportHeight));
+    return {
+      first:Math.max(0,Math.floor(top/rowHeight)-6),
+      end:Math.min(size,Math.ceil((top+viewportHeight)/rowHeight)+6)
+    };
+  }
+  return {build,parents,walk,arrange,windowRange};
 })();

@@ -42,3 +42,16 @@ test('a large archive materializes only visible branches in the map',()=>{
   assert.equal(all.rows.filter(p=>p.node.event).length,3650);
   assert.equal(all.height,3650*config.step);
 });
+
+test('virtual rows keep the last item reachable without mounting the whole year',()=>{
+  const {windowRange}=window.MemoryIndex;
+  for(const size of [0,1,14,650,10000]){
+    for(const top of [0,500,size*40+500]){
+      const {first,end}=windowRange(size,40,top,600);
+      assert.ok(first>=0 && first<=end && end<=size);
+      assert.ok(end-first<=28);
+      if(top===0)assert.equal(first,0);
+      if(top>=size*40)assert.equal(end,size);
+    }
+  }
+});

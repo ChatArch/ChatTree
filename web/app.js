@@ -47,7 +47,7 @@
     if (!entries.length) return;
     for(const item of ['time','topic'])$('by-'+item).setAttribute('aria-pressed',mode===item);
     if(surface!=='tree'){
-      index=Index.build(entries,mode);
+      index=getIndex();
       if(!current())currentId=entries.at(-1).id;
       if(!opened())reveal();
       renderIndex();
@@ -268,7 +268,7 @@
       stop();
       if(surface!=='tree'){
         mode=value;
-        index=Index.build(entries,mode);
+        index=getIndex();
         reveal();
         render();centerSelection();return;
       }
@@ -290,7 +290,7 @@
   }
   const setHash=id=>{
     if(location.protocol==='file:')return;
-    const prefix=surface==='tree'?'':'view/'+surface;
+    const prefix=surface==='tree'&&id?'':'view/'+surface;
     const fragment=[prefix,id?encodeURIComponent(id):''].filter(Boolean).join('/');
     history.replaceState(null,'',location.pathname+location.search+(fragment?'#'+fragment:''));
   };
@@ -298,6 +298,7 @@
     const i=entries.findIndex(e=>e.id===id);
     if(i<0)return;
     const e=entries[i];
+    if(surface==='outline'){directory.select(id);return;}
     dialog('detail','记忆片段','leaf');
     detailId=currentId=id;
     if(surface!=='tree'){
@@ -335,6 +336,9 @@
     b.title=pretty(e.date)+' · '+e.topic;
     return b;
   }
+  function searchText(e){
+    return [e.title,e.topic,e.date,pretty(e.date).replaceAll(' ',''),e.summary,e.insight,...e.tags].join(' ').toLowerCase();
+  }
   function search(){
     dialog('search','搜索记忆','search');
     const input=el('input');
@@ -343,8 +347,19 @@
     const results=el('div');
     input.oninput=()=>{
       const q=input.value.toLowerCase().trim();
-      const filtered=entries.filter(e=>[e.title,e.topic,e.date,e.summary,e.insight,...e.tags].join(' ').toLowerCase().includes(q));
-      results.replaceChildren(...filtered.reverse().map(row));
+      const filtered=entries.filter(e=>searchText(e).includes(q)).reverse();
+      results.replaceChildren();
+      let shown=0;
+      const more=button('result','',()=>{
+        more.remove();
+        results.append(...filtered.slice(shown,shown+40).map(row));
+        shown+=40;
+        if(shown<filtered.length){
+          more.textContent='再显示 '+Math.min(40,filtered.length-shown)+' 条';
+          results.append(more);
+        }
+      });
+      more.click();
       if(!filtered.length)results.append(el('p','','没有找到相关记忆，试试其他词。'));
     };
     input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();results.querySelector('button')?.click();}};
@@ -358,6 +373,11 @@
   let surface='tree',currentId=null, index=null, mapScale=1;
   const openSets={time:null,topic:null};
   let controls=new Map(), currentMap=null;
+  const caches=new Map();
+  function getIndex(){
+    if(!caches.has(mode))caches.set(mode,Index.build(entries,mode));
+    return caches.get(mode);
+  }
   const opened=()=>openSets[mode];
   const current=()=>index.tasks.get(currentId);
   function reveal(only=false){
@@ -371,7 +391,13 @@
   function useSurface(kind){
     if(!entries.length)return;
     stop();
+    if(surface==='outline'&&kind!=='outline')directory.leave();
     surface=kind;
+    $('open-all').title='展开全部分支';
+    viewport.tabIndex=kind==='map'?0:-1;
+    if(surface==='map'&&opened()&&Index.walk(getIndex(),opened()).length>250){
+      openSets[mode]=null;
+    }
     document.body.dataset.view=kind;
     host.hidden=surface==='tree';
     for(const [key,id] of Object.entries(surfaces)){
@@ -402,6 +428,8 @@
     const left=el('span'),right=el('span','hint');
     const count=index.tasks.size;
     const shown=[...controls.values()].filter(b=>b.classList.contains('task')).length;
+    const large=index.branches.size+index.tasks.size>500;
+    $('open-all').title=large?'在目录树中展开全部任务':'展开全部分支';
     left.append(el('strong','',count+' 条记忆'), '当前展开 '+shown+' 条');
     right.textContent=surface==='map'?'拖动画布平移 · 点击节点展开或收起':'方向键浏览 · 回车打开';
     state.replaceChildren(left,right);
@@ -419,7 +447,6 @@
       b.dataset.id=n.event.id;
       b.setAttribute('aria-current',currentId===n.event.id?'true':'false');
       b.append(icon('leaf'),el('span','label',n.name));
-      if(surface==='outline')b.append(el('small','',mode==='time'?n.event.topic:n.event.date));
       b.append(icon('right'));
       b.title=n.event.date+' · '+n.name;
     }else{
@@ -440,10 +467,9 @@
       b.setAttribute('aria-label',n.name+'，'+n.count+' 条记忆');
       b.title=(open?'收起':'展开')+' · '+n.count+' 条记忆';
       if(n.depth===0)b.append(icon('logo'));
-      else if(surface==='outline')b.append(icon(n.depth===1?'folder':'calendar'));
       const knob=el('span','knob');
-      knob.append(icon(surface==='outline'?'right':open?'minus':'plus'));
-      b.append(el('span','label',n.name),el('small','',n.count+(surface==='outline'?' 条记忆':'')),knob);
+      knob.append(icon(open?'minus':'plus'));
+      b.append(el('span','label',n.name),el('small','',n.count),knob);
     }
     b.dataset.depth=n.depth;
     b.style.setProperty('--ink',n.ink);
@@ -474,16 +500,276 @@
       target.scrollIntoView({block:'nearest',inline:'nearest'});
     }
   }
-  function drawOutline(parent,rows){
-    for(const n of rows){
-      parent.append(makeNode(n));
-      if(n.children&&opened().has(n.key)){
-        const div=el('div','sub');
-        drawOutline(div,n.children);
-        parent.append(div);
+  // The directory keeps a flat list of open nodes. DOM size is bounded by the
+  // visible range plus a few rows on either side, even after "expand all".
+  const directory=(() => {
+    const filter=$('filter-tree'), reader=$('reader'), reading=$('reading');
+    const mobile=()=>matchMedia('(max-width:720px)').matches;
+    let rows=[], positions=new Map(), rendered=new Map(), height=38;
+    let filtered=null, filterOpen=null, filterMode, query='', rowFocus=null;
+    let lastIndex=null, lastId=null, lastMode=null, raf=0;
+    const model=()=>filtered||index;
+    const keys=()=>filterOpen||opened();
+    function match(text){
+      query=text.trim().toLowerCase();
+      filterMode=mode;
+      filtered=null;filterOpen=null;
+      if(!query)return;
+      const found=entries.filter(e=>searchText(e).includes(query));
+      filtered=Index.build(found,mode);
+      filterOpen=new Set(filtered.branches.keys());
+    }
+    function clear(){
+      filter.value='';
+      match('');
+    }
+    function toggle(n){
+      if(keys().has(n.key))keys().delete(n.key);
+      else keys().add(n.key);
+      rowFocus=n.key;
+      rebuild();
+      focus(n.key);
+    }
+    function make(n,i){
+      const task=!!n.event;
+      const b=button(task?'task':'branch','',()=>task?select(n.event.id):toggle(n));
+      const siblings=n.parent?.children||model().roots;
+      b.setAttribute('role','treeitem');
+      b.setAttribute('aria-level',n.depth+1);
+      b.setAttribute('aria-posinset',n.position);
+      b.setAttribute('aria-setsize',siblings.length);
+      b.dataset.depth=n.depth;
+      b.dataset.key=n.key;
+      b.tabIndex=-1;
+      b.style.top=(i*height)+'px';
+      b.style.setProperty('--ink',n.ink);
+      // Continuation lines give the visible rows their filesystem indentation.
+      const lineage=Index.parents(n);
+      for(let d=0;d<n.depth;d++){
+        const ancestor=lineage[d+1]||n;
+        const isLast=ancestor.position===ancestor.parent.children.length;
+        const guide=el('i','guide'+(isLast?' last':'')+(d===n.depth-1?' joint':''));
+        guide.setAttribute('aria-hidden','true');
+        b.append(guide);
+      }
+      if(task){
+        b.dataset.id=n.event.id;
+        b.title=n.event.date+' · '+n.name;
+        b.append(icon('paper'),el('span','label',n.name));
+      }else{
+        const open=keys().has(n.key);
+        b.setAttribute('aria-expanded',open);
+        b.setAttribute('aria-label',n.name+'，'+n.count+' 条记忆');
+        b.title=(open?'收起':'展开')+' '+n.name;
+        const arrow=el('span','twisty');
+        arrow.append(icon('right'));
+        b.append(arrow,icon(n.depth===2?'calendar':open?'dir-open':'folder'),
+                 el('span','label',n.name),el('small','',n.count));
+      }
+      b.onkeydown=e=>navigate(e,n);
+      b.onfocus=()=>{
+        rowFocus=n.key;
+        for(const [key,other] of rendered)other.tabIndex=key===rowFocus?0:-1;
+      };
+      return b;
+    }
+    function paint(){
+      if(surface!=='outline')return;
+      const {first,end}=Index.windowRange(rows.length,height,viewport.scrollTop,viewport.clientHeight);
+      const focused=document.activeElement;
+      const next=new Map();
+      const path=new Set(Index.parents(current()).map(n=>n.key));
+      let tab;
+      for(let i=first;i<end;i++){
+        const n=rows[i];
+        let b=rendered.get(n.key);
+        if(!b){
+          b=make(n,i);
+          outline.append(b);
+        }
+        if(n.event){
+          const chosen=n.event.id===currentId;
+          b.setAttribute('aria-selected',chosen);
+          b.setAttribute('aria-current',chosen);
+        }else b.classList.toggle('in-path',path.has(n.key));
+        next.set(n.key,b);
+        if(i===Math.floor(viewport.scrollTop/height))tab=b;
+      }
+      for(const [key,b] of rendered){
+        if(next.has(key))continue;
+        if(focused===b && positions.has(key))next.set(key,b);
+        else b.remove();
+      }
+      rendered=next;
+      tab=rendered.get(rowFocus)||tab||rendered.values().next().value;
+      for(const b of rendered.values())b.tabIndex=b===tab?0:-1;
+    }
+    function rebuild(){
+      if(filterMode!==mode&&query)match(filter.value);
+      const saved=outline.contains(document.activeElement)?document.activeElement.dataset.key:null;
+      const oldTop=viewport.scrollTop;
+      height=mobile()?44:38;
+      rows=Index.walk(model(),keys());
+      positions=new Map(rows.map((n,i)=>[n.key,i]));
+      outline.style.height=(rows.length*height)+'px';
+      outline.style.setProperty('--row-height',height+'px');
+      outline.replaceChildren();rendered.clear();
+      $('no-match').hidden=!!rows.length;
+      $('matches').textContent=query?model().tasks.size+' / '+entries.length+' 条':entries.length+' 条记忆';
+      viewport.scrollTop=oldTop;
+      paint();
+      if(saved)rendered.get(saved)?.focus({preventScroll:true});
+    }
+    function bring(key,center=false){
+      const i=positions.get(key);
+      if(i===undefined)return;
+      const y=i*height,h=viewport.clientHeight;
+      if(center)viewport.scrollTop=y-(h-height)/2;
+      else if(y<viewport.scrollTop)viewport.scrollTop=y;
+      else if(y+height>viewport.scrollTop+h)viewport.scrollTop=y+height-h;
+      paint();
+    }
+    function focus(key){
+      rowFocus=key;
+      bring(key);
+      rendered.get(key)?.focus({preventScroll:true});
+    }
+    function locate(only){
+      if(only)clear();
+      if(only||!positions.has(current().key)){
+        if(filtered&&!filtered.tasks.has(currentId))clear();
+        reveal(only);
+        if(filtered)Index.parents(filtered.tasks.get(currentId)).forEach(n=>keys().add(n.key));
+        rebuild();
+      }
+      rowFocus=current().key;
+      bring(rowFocus,only);
+      if(only)focus(rowFocus);
+    }
+    function navigate(e,n){
+      const i=positions.get(n.key);
+      const page=Math.max(1,Math.floor(viewport.clientHeight/height)-1);
+      const move={ArrowUp:i-1,ArrowDown:i+1,Home:0,End:rows.length-1,PageUp:i-page,PageDown:i+page};
+      if(Object.hasOwn(move,e.key)){
+        e.preventDefault();focus(rows[clamp(move[e.key],0,rows.length-1)].key);
+      }else if(e.key==='ArrowRight'){
+        e.preventDefault();
+        if(n.children&&!keys().has(n.key))toggle(n);
+        else if(n.children)focus(n.children[0].key);
+      }else if(e.key==='ArrowLeft'){
+        e.preventDefault();
+        if(keys().has(n.key))toggle(n);
+        else if(n.parent)focus(n.parent.key);
       }
     }
-  }
+    function drawReader(){
+      const e=current()?.event;
+      if(!e||lastId===e.id&&lastMode===mode&&lastIndex===index)return;
+      const changed=lastId!==e.id;
+      lastIndex=index;lastId=e.id;lastMode=mode;
+      const i=entries.indexOf(e);
+      const trail=$('trail');
+      trail.replaceChildren(icon('hierarchy'),el('span','','Playground'));
+      for(const n of Index.parents(current()))trail.append(icon('right'),el('span','',n.name));
+      $('ordinal').textContent=(i+1)+' / '+entries.length;
+      $('older').disabled=i===0;
+      $('newer').disabled=i===entries.length-1;
+      $('older').onclick=()=>select(entries[i-1].id);
+      $('newer').onclick=()=>select(entries[i+1].id);
+      const meta=el('div','reader-meta');
+      const when=el('time','',pretty(e.date));when.dateTime=e.date;
+      meta.append(icon('calendar'),when,el('i'),el('span','',e.topic));
+      const tags=el('div','tags');
+      e.tags.forEach(t=>tags.append(el('span','','# '+t)));
+      const thought=el('section','insight');
+      const head=el('h4');head.append(icon('spark'),'我记住了');
+      thought.append(head,el('p','',e.insight));
+      $('article-body').replaceChildren(meta,el('h3','',e.title),tags,el('p','summary',e.summary),thought);
+      tree.sprig(i+1);
+      const nearby=$('nearby');
+      nearby.replaceChildren();
+      const others=entries.filter(item=>item.id!==e.id).reverse();
+      const related=others.filter(item=>item.tags.some(t=>e.tags.includes(t)));
+      const same=others.filter(item=>item.topic===e.topic);
+      const items=unique([...related,...same]).slice(0,3);
+      if(items.length){
+        const title=el('h4');title.append(icon('branches'),'相关记忆');
+        nearby.append(title);
+        for(const item of items){
+          const b=button('related','',()=>select(item.id));
+          b.append(icon('paper'),el('span','',item.title),el('time','',item.date.replaceAll('-','.')),icon('right'));
+          nearby.append(b);
+        }
+      }
+      if(changed)reading.scrollTop=0;
+    }
+    function select(id){
+      const n=index.tasks.get(id);
+      if(!n)return;
+      if(panel.open)panel.close();
+      currentId=id;
+      year=yearOf(n.event);selected=branchOf(n.event);
+      if(month(n.event)>until||!until.startsWith(year))until=month(n.event);
+      openSets[mode==='time'?'topic':'time']=null;
+      if(filtered&&!filtered.tasks.has(id)){clear();rebuild();}
+      reveal();
+      locate(false);
+      drawReader();
+      if(mobile()){
+        host.classList.add('reading');
+        reading.focus({preventScroll:true});
+      }
+      announce(n.name);
+      setHash(id);
+    }
+    function back(){
+      host.classList.remove('reading');
+      setHash(null);
+      if(positions.has(current().key))focus(current().key);
+      else filter.focus();
+    }
+    function all(open){
+      if(open)model().branches.forEach(n=>keys().add(n.key));
+      else keys().clear();
+      rowFocus=null;
+      rebuild();
+      viewport.scrollTop=0;
+      paint();
+    }
+    function render(){
+      if(lastIndex!==index&&query)match(filter.value);
+      rebuild();drawReader();
+    }
+    function leave(){
+      if(raf)cancelAnimationFrame(raf);
+      raf=0;
+      host.classList.remove('reading');
+      rendered.clear();
+      clear();
+    }
+    viewport.addEventListener('scroll',()=>{
+      if(surface!=='outline'||raf)return;
+      raf=requestAnimationFrame(()=>{raf=0;paint();});
+    },{passive:true});
+    filter.oninput=()=>{
+      match(filter.value);
+      rowFocus=null;
+      viewport.scrollTop=0;
+      rebuild();
+    };
+    filter.onkeydown=e=>{
+      if(e.isComposing)return;
+      if(e.key==='Enter'){
+        e.preventDefault();
+        const leaf=rows.find(n=>n.event);
+        if(leaf)select(leaf.event.id);
+      }else if(e.key==='ArrowDown'&&rows.length){
+        e.preventDefault();focus(rows[0].key);
+      }
+    };
+    $('reader-back').onclick=back;
+    return {render,select,back,leave,locate,all};
+  })();
   function drawDiagram(){
     const narrow=viewport.clientWidth<700;
     const config=narrow?
@@ -539,14 +825,18 @@
   }
   function renderIndex(){
     controls=new Map();
-    outline.replaceChildren();
     diagram.replaceChildren();
-    if(surface==='map')drawDiagram();
-    else drawOutline(outline,index.roots);
-    panelHeader();
+    if(surface==='outline'){
+      directory.render();
+    }else{
+      outline.replaceChildren();
+      drawDiagram();
+      panelHeader();
+    }
   }
   function centerSelection(){
     if(!current())return;
+    if(surface==='outline'){directory.locate(false);return;}
     const position=controls.get(current().key)||Index.parents(current()).reverse().map(n=>controls.get(n.key)).find(Boolean);
     if(position)position.scrollIntoView({block:'nearest',inline:'nearest'});
   }
@@ -574,13 +864,22 @@
   viewport.addEventListener('lostpointercapture',()=>{
     moveStart=null;viewport.classList.remove('dragging');
   });
-  $('fold-all').onclick=()=>{opened().clear();renderIndex();viewport.scrollTo(0,0);};
+  $('fold-all').onclick=()=>{
+    if(surface==='outline'){directory.all(false);return;}
+    opened().clear();renderIndex();viewport.scrollTo(0,0);
+  };
   $('open-all').onclick=()=>{
+    if(surface==='map'&&index.tasks.size+index.branches.size>500){
+      useSurface('outline');
+      announce('节点较多，已在目录树中展开全部任务');
+    }
+    if(surface==='outline'){directory.all(true);return;}
     openSets[mode]=new Set(index.branches.keys());
     renderIndex();
     centerSelection();
   };
   $('locate').onclick=()=>{
+    if(surface==='outline'){directory.locate(true);return;}
     reveal(true);
     mapScale=1;renderIndex();
     centerSelection();
@@ -612,6 +911,7 @@
       }
       return;
     }
+    if(e.key==='Escape'&&surface==='outline'&&host.classList.contains('reading'))directory.back();
     if(e.key==='Escape' && selected && surface==='tree'){selected=null;stop();render();}
   });
   function transform(){
@@ -712,6 +1012,7 @@
       const initial=!entries.length;
       const wasLatest=initial||year===yearOf(entries.at(-1)) && until===month(entries.at(-1));
       stop();
+      caches.clear();
       entries=data.slice().sort((a,b)=>a.date.localeCompare(b.date));
       lastJSON=raw;
       $('loading').hidden=true;
@@ -723,10 +1024,9 @@
       let id=detailId;
       if(initial){
         const parts=location.hash.slice(1).split('/');
-        const viewLink=parts[0]==='view' && ['map','outline'].includes(parts[1]);
+        const viewLink=parts[0]==='view' && ['tree','map','outline'].includes(parts[1]);
         try{id=decodeURIComponent(parts[viewLink?2:0]||'');}catch{id=null;}
-        if(viewLink)useSurface(parts[1]);
-        else render();
+        useSurface(viewLink?parts[1]:(id?'tree':'outline'));
       }else render();
       if(id && entries.some(e=>e.id===id))read(id);
       else if(detailId)panel.close();

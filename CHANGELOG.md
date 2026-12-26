@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Open the journal in a searchable, virtualized directory by default. The reading pane keeps the selected task beside the tree on desktop and returns to the same row on mobile.
+
 - Added a standalone web viewer for curated workspace events with a growing tree, a collapsible mind map, an outline, time and topic grouping, search, keyboard navigation and growth playback. The Python distribution is unchanged.
 
 ## 0.1.1 - 2026-08-12
